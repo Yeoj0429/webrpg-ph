@@ -778,6 +778,222 @@ app.get('/api/player/dashboard', async (req, res) => {
   }
 });
 
+// ==========================================
+// 12. PRIVACY-SAFE LEADERBOARD (R.A. 10173 — USERNAME/CODENAME ONLY)
+// ==========================================
+app.get('/api/leaderboard', async (req, res) => {
+  try {
+    const lessonId = req.query.lesson_id ? Number(req.query.lesson_id) : null;
+    const limit = Math.min(Number(req.query.limit || 20), 100);
+
+    const params = [];
+    let lessonJoin = '';
+    if (lessonId) {
+      lessonJoin = 'AND a.lesson_id = ?';
+      params.push(lessonId);
+    }
+    params.push(limit);
+
+    const [rows] = await pool.query(`
+      SELECT
+        u.user_id,
+        u.username AS codename,
+        COALESCE(lp.current_level, 1) AS level,
+        COALESCE(lp.total_xp, 0) AS total_xp,
+        COALESCE(ROUND(AVG(aa.score), 1), 0) AS avg_score,
+        ROUND(
+          CASE WHEN COALESCE(lp.social_eng_total, 0) > 0
+               THEN (lp.social_eng_correct / lp.social_eng_total) * 100
+               ELSE 0 END, 1
+        ) AS social_eng_accuracy,
+        COUNT(DISTINCT ur.reward_id) AS badges_count
+      FROM users u
+      LEFT JOIN learner_profiles lp ON u.user_id = lp.user_id
+      LEFT JOIN assessment_attempts aa ON u.user_id = aa.user_id
+      LEFT JOIN assessments a ON aa.assessment_id = a.assessment_id ${lessonJoin}
+      LEFT JOIN user_rewards ur ON u.user_id = ur.user_id
+      WHERE u.role = 'learner' AND COALESCE(u.account_status, 'active') = 'active'
+      GROUP BY u.user_id, u.username, lp.current_level, lp.total_xp, lp.social_eng_correct, lp.social_eng_total
+      ORDER BY total_xp DESC, avg_score DESC
+      LIMIT ?
+    `, params);
+
+    const ranked = rows.map((r, i) => ({ rank: i + 1, ...r }));
+    res.json({ success: true, scope: lessonId ? `lesson_${lessonId}` : 'global', leaderboard: ranked });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 13. ADMIN: QUIZ ITEM ANALYSIS (NON-GRAPHIC TABLE)
+// ==========================================
+app.get('/api/admin/item-analysis', async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        q.question_id,
+        l.title AS lesson_title,
+        a.assessment_type,
+        q.question_text,
+        SUM(CASE WHEN la.is_correct = 1 THEN 1 ELSE 0 END) AS correct_count,
+        SUM(CASE WHEN la.is_correct = 0 THEN 1 ELSE 0 END) AS incorrect_count,
+        COUNT(la.learner_answer_id) AS total_responses
+      FROM questions q
+      JOIN assessments a ON q.assessment_id = a.assessment_id
+      JOIN lessons l ON a.lesson_id = l.lesson_id
+      LEFT JOIN learner_answers la ON q.question_id = la.question_id
+      GROUP BY q.question_id, l.title, a.assessment_type, q.question_text
+      ORDER BY incorrect_count DESC, q.question_id ASC
+      LIMIT 50
+    `);
+
+    const items = rows.map(r => {
+      const total = Number(r.total_responses || 0);
+      const missRate = total > 0 ? (Number(r.incorrect_count) / total) * 100 : 0;
+      return {
+        ...r,
+        difficulty_flag: total === 0 ? 'UNANSWERED' : missRate >= 40 ? 'NEEDS REVIEW' : 'ON TRACK'
+      };
+    });
+
+    res.json({ success: true, items });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 14. ADMIN: SOCIAL ENGINEERING NPC SCENARIOS CRUD
+// ==========================================
+app.get('/api/admin/npcs', async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT n.*, l.title AS lesson_title
+      FROM npc_scenarios n
+      JOIN lessons l ON n.lesson_id = l.lesson_id
+      ORDER BY n.lesson_id ASC, n.scenario_id ASC
+    `);
+    res.json({ success: true, npcs: rows });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/npcs', async (req, res) => {
+  try {
+    const { lesson_id, npc_name, is_impostor, tactic_type, dialogue_prompt, red_flags_json, expected_action, breach_debrief, xp_reward } = req.body;
+    const [result] = await pool.query(
+      `INSERT INTO npc_scenarios (lesson_id, npc_name, is_impostor, tactic_type, dialogue_prompt, red_flags_json, expected_action, breach_debrief, xp_reward)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [lesson_id || 1, npc_name, is_impostor ? 1 : 0, tactic_type || 'none', dialogue_prompt, JSON.stringify(red_flags_json || []), expected_action || 'report_block', breach_debrief || '', xp_reward || 50]
+    );
+    res.status(201).json({ success: true, scenario_id: result.insertId });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/admin/npcs/:id', async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM npc_scenarios WHERE scenario_id = ?`, [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 15. PLAYER REWARDS & SOCIAL ENGINEERING DECISION (UNITY + WEB)
+// ==========================================
+app.get('/api/player/rewards', async (req, res) => {
+  try {
+    const userId = Number(req.query.user_id);
+    if (!userId) return res.status(400).json({ success: false, message: 'user_id required' });
+
+    const [rewards] = await pool.query(`
+      SELECT
+        r.reward_id, r.reward_code, r.reward_name, r.reward_type, r.unlock_rule,
+        CASE WHEN ur.user_reward_id IS NOT NULL THEN 1 ELSE 0 END AS unlocked,
+        COALESCE(ur.is_equipped, 0) AS is_equipped,
+        ur.unlocked_at
+      FROM rewards r
+      LEFT JOIN user_rewards ur ON r.reward_id = ur.reward_id AND ur.user_id = ?
+      ORDER BY r.reward_id ASC
+    `, [userId]);
+
+    res.json({ success: true, rewards });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/player/rewards/equip', async (req, res) => {
+  try {
+    const { user_id, reward_id } = req.body;
+    const [[target]] = await pool.query(
+      `SELECT r.reward_type FROM user_rewards ur JOIN rewards r ON ur.reward_id = r.reward_id
+       WHERE ur.user_id = ? AND ur.reward_id = ?`,
+      [user_id, reward_id]
+    );
+    if (!target) return res.status(403).json({ success: false, message: 'Reward not unlocked yet.' });
+
+    await pool.query(
+      `UPDATE user_rewards ur JOIN rewards r ON ur.reward_id = r.reward_id
+       SET ur.is_equipped = 0 WHERE ur.user_id = ? AND r.reward_type = ?`,
+      [user_id, target.reward_type]
+    );
+    await pool.query(
+      `UPDATE user_rewards SET is_equipped = 1 WHERE user_id = ? AND reward_id = ?`,
+      [user_id, reward_id]
+    );
+    res.json({ success: true, equipped: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/social-eng/decision', async (req, res) => {
+  try {
+    const { user_id, scenario_id, used_cyber_scanner = 0, chosen_action } = req.body;
+    const [[scenario]] = await pool.query(
+      `SELECT scenario_id, expected_action, breach_debrief, xp_reward, tactic_type
+       FROM npc_scenarios WHERE scenario_id = ?`,
+      [scenario_id]
+    );
+    if (!scenario) return res.status(404).json({ success: false, message: 'Scenario not found.' });
+
+    const isCorrect = chosen_action === scenario.expected_action ? 1 : 0;
+    const xpAwarded = isCorrect ? Number(scenario.xp_reward) + (used_cyber_scanner ? 15 : 0) : 0;
+
+    await pool.query(
+      `INSERT INTO social_eng_logs (user_id, scenario_id, used_cyber_scanner, chosen_action, is_correct)
+       VALUES (?, ?, ?, ?, ?)`,
+      [user_id, scenario_id, used_cyber_scanner ? 1 : 0, chosen_action, isCorrect]
+    );
+
+    await pool.query(
+      `UPDATE learner_profiles
+       SET total_xp = total_xp + ?,
+           social_eng_correct = social_eng_correct + ?,
+           social_eng_total = social_eng_total + 1,
+           current_level = FLOOR((total_xp + ?) / 500) + 1
+       WHERE user_id = ?`,
+      [xpAwarded, isCorrect, xpAwarded, user_id]
+    );
+
+    res.json({
+      success: true,
+      is_correct: Boolean(isCorrect),
+      xp_awarded: xpAwarded,
+      tactic_type: scenario.tactic_type,
+      feedback: isCorrect ? 'Threat neutralized! Bonus XP awarded.' : scenario.breach_debrief
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 4000;
   app.listen(PORT, () => console.log(`Local Admin API running on http://localhost:${PORT}`));
