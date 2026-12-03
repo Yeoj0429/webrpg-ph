@@ -30,13 +30,13 @@ const state = {
 };
 
 const VIEW_META = {
-  dashboard: { title: 'DASHBOARD OVERVIEW', label: 'Dashboard' },
-  analytics: { title: 'ITEM ANALYSIS & TELEMETRY', label: 'Item Analysis & Telemetry' },
-  lessons: { title: 'LESSON MODULES', label: 'Lesson Modules' },
-  quizzes: { title: 'QUIZ MATRIX', label: 'Quiz Matrix' },
-  npcs: { title: 'SOCIAL ENGINEERING NPCS', label: 'NPC Scenarios' },
-  rewards: { title: 'REWARDS CATALOG', label: 'Rewards Catalog' },
-  users: { title: 'USERS MANAGEMENT', label: 'Users Management' }
+  dashboard: { title: 'DASHBOARD', label: 'Dashboard' },
+  analytics: { title: 'ITEM ANALYSIS', label: 'Item Analysis' },
+  lessons: { title: 'LESSONS', label: 'Lessons' },
+  quizzes: { title: 'QUIZZES', label: 'Quizzes' },
+  npcs: { title: 'NPCS', label: 'NPCs' },
+  rewards: { title: 'REWARDS', label: 'Rewards' },
+  users: { title: 'USERS', label: 'Users' }
 };
 
 function escapeHtml(str = '') {
@@ -59,7 +59,7 @@ function showToast(title, message, isError = false) {
     toast.style.opacity = '0';
     toast.style.transition = 'opacity 0.25s ease';
     setTimeout(() => toast.remove(), 260);
-  }, 3200);
+  }, 3000);
 }
 
 function closeNotifyModal() {
@@ -90,27 +90,23 @@ function renderTopbarActions(viewName) {
   if (!container) return;
 
   if (viewName === 'lessons') {
-    container.innerHTML = `
-      <button type="button" class="cp-notch-btn cyan-btn" onclick="openAddLessonModal()">+ NEW LESSON</button>
-    `;
+    container.innerHTML = `<button type="button" class="cp-notch-btn cyan-btn" onclick="openAddLessonModal()">+ NEW</button>`;
   } else if (viewName === 'quizzes') {
-    container.innerHTML = `
-      <button type="button" class="cp-notch-btn magenta-btn" onclick="openAddQuestionModal()">+ ADD QUESTION</button>
-    `;
+    container.innerHTML = `<button type="button" class="cp-notch-btn magenta-btn" onclick="openAddQuestionModal()">+ NEW</button>`;
   } else if (viewName === 'npcs') {
     container.innerHTML = `
-      <button type="button" class="cp-notch-btn magenta-btn" onclick="openNpcModal()">+ NEW NPC</button>
+      <button type="button" class="cp-notch-btn magenta-btn" onclick="openNpcModal()">+ NEW</button>
       <button type="button" class="cp-notch-btn cyan-btn" onclick="loadNpcs()">↻ REFRESH</button>
     `;
   } else if (viewName === 'rewards') {
     container.innerHTML = `
-      <button type="button" class="cp-notch-btn magenta-btn" onclick="openRewardModal()">+ NEW REWARD</button>
+      <button type="button" class="cp-notch-btn magenta-btn" onclick="openRewardModal()">+ NEW</button>
       <button type="button" class="cp-notch-btn cyan-btn" onclick="loadRewards()">↻ REFRESH</button>
     `;
   } else {
     container.innerHTML = `
-      <button type="button" class="cp-notch-btn magenta-btn" onclick="exportAnalyticsToExcel()">⬇ EXPORT EXCEL (.XLSX)</button>
-      <button type="button" class="cp-notch-btn cyan-btn" onclick="initDashboard()">↻ SYNC LIVE DB</button>
+      <button type="button" class="cp-notch-btn magenta-btn" onclick="exportAnalyticsToExcel()">⬇ EXPORT .XLSX</button>
+      <button type="button" class="cp-notch-btn cyan-btn" onclick="initDashboard()">↻ SYNC</button>
     `;
   }
 }
@@ -198,9 +194,8 @@ async function initDashboard() {
         score: Number(r.avg_score || 0)
       }));
     }
-  } catch (e) {
-    console.error('Database sync error:', e);
-    showToast('SYNC ERROR', 'Could not reach live TiDB API.', true);
+  } catch {
+    showToast('ERROR', 'Database sync failed.', true);
   }
 
   renderAll();
@@ -222,36 +217,17 @@ function renderAll() {
 
 function renderKpiStrip() {
   const lessons = state.lessons;
-  const lessonCount = lessons.length;
-  const avgSuccess = lessonCount
-    ? (lessons.reduce((s, l) => s + Number(l.success_rate || 0), 0) / lessonCount).toFixed(1)
+  const avgSuccess = lessons.length
+    ? (lessons.reduce((s, l) => s + Number(l.success_rate || 0), 0) / lessons.length).toFixed(1)
     : '0.0';
   const totalXp = lessons.reduce((s, l) => s + Number(l.xp_reward || 0), 0);
 
-  const topLesson = lessons.reduce((best, cur) =>
-    Number(cur.success_rate || 0) >= Number(best?.success_rate || 0) ? cur : best,
-    lessons[0]
-  );
-
   document.getElementById('kpi-learners').textContent = String(state.totalLearners);
   document.getElementById('kpi-pass-rate').textContent = `${avgSuccess}%`;
-  document.getElementById('kpi-top-lesson').textContent = topLesson
-    ? `Top: ${topLesson.location_name || 'Lesson ' + topLesson.lesson_id} (${topLesson.success_rate}%)`
-    : '75% MST 4 Passing Standard';
-
   document.getElementById('kpi-social-acc').textContent = `${state.socialEngAccuracy}%`;
-  document.getElementById('kpi-social-count').textContent = `${state.socialEngDecisions} Logged Decisions`;
-
   document.getElementById('kpi-assessments').textContent = String(state.totalAssessments);
-  const avgAssess = lessonCount ? (state.totalAssessments / lessonCount).toFixed(1).replace(/\.0$/, '') : 0;
-  document.getElementById('kpi-assessments-sub').textContent = `${avgAssess} Quizzes / Lesson`;
-
   document.getElementById('kpi-questions').textContent = String(state.totalQuestions);
-  const avgQs = lessonCount ? (state.totalQuestions / lessonCount).toFixed(1).replace(/\.0$/, '') : 0;
-  document.getElementById('kpi-questions-sub').textContent = `${avgQs} Prompts / Lesson`;
-
   document.getElementById('kpi-total-xp').textContent = `${totalXp} XP`;
-  document.getElementById('kpi-modules-sub').textContent = `Across ${lessonCount} Active Modules`;
 }
 
 function renderDashboardTables() {
@@ -263,7 +239,7 @@ function renderDashboardTables() {
         return `
           <tr>
             <td><strong>#0${l.lesson_id}</strong></td>
-            <td style="color:var(--cyan-light);">${escapeHtml(l.location_name || 'Sector')}</td>
+            <td style="color:var(--cyan-light);">${escapeHtml(l.location_name || '—')}</td>
             <td><strong>${escapeHtml(l.title)}</strong></td>
             <td>${escapeHtml(l.mst4_weeks || '—')}</td>
             <td>${Number(l.total_attempts || 0)}</td>
@@ -275,7 +251,7 @@ function renderDashboardTables() {
           </tr>
         `;
       }).join('')
-    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No lessons found.</td></tr>`;
+    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
 
   const scoreTbody = document.getElementById('dashboard-scores-tbody');
   scoreTbody.innerHTML = state.scoreBreakdown.length
@@ -285,11 +261,11 @@ function renderDashboardTables() {
           <tr>
             <td><strong>${escapeHtml(s.label)}</strong></td>
             <td><strong>${s.score}%</strong></td>
-            <td><span class="tag-badge ${passed ? 'tag-pass' : 'tag-warn'}">${passed ? 'MEETS 75%' : 'BELOW 75%'}</span></td>
+            <td><span class="tag-badge ${passed ? 'tag-pass' : 'tag-warn'}">${passed ? 'PASS' : 'LOW'}</span></td>
           </tr>
         `;
       }).join('')
-    : `<tr><td colspan="3" style="text-align:center; color:var(--muted);">No assessment scores yet.</td></tr>`;
+    : `<tr><td colspan="3" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
 
   const ageTbody = document.getElementById('dashboard-age-tbody');
   ageTbody.innerHTML = state.demographics.length
@@ -301,7 +277,7 @@ function renderDashboardTables() {
           <td style="color:var(--cyan-light); font-weight:700;">${d.avgScore}%</td>
         </tr>
       `).join('')
-    : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No learner demographics yet.</td></tr>`;
+    : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
 }
 
 function renderLessonSelects() {
@@ -328,7 +304,7 @@ function renderLessonSelects() {
 
   const rewardLessonSelect = document.getElementById('new-reward-lesson');
   if (rewardLessonSelect) {
-    rewardLessonSelect.innerHTML = `<option value="">Global / Any Lesson</option>${optionsHtml}`;
+    rewardLessonSelect.innerHTML = `<option value="">Global</option>${optionsHtml}`;
   }
 }
 
@@ -339,7 +315,7 @@ function renderAnalyticsTelemetryTable() {
     ? state.lessons.map(l => `
         <tr>
           <td><strong>#0${l.lesson_id}</strong></td>
-          <td style="color:var(--cyan-light);">${escapeHtml(l.location_name || 'Sector')}</td>
+          <td style="color:var(--cyan-light);">${escapeHtml(l.location_name || '—')}</td>
           <td><strong>${escapeHtml(l.title)}</strong></td>
           <td>${escapeHtml(l.mst4_weeks || '—')}</td>
           <td>${escapeHtml(l.dict_competency || '—')}</td>
@@ -348,7 +324,7 @@ function renderAnalyticsTelemetryTable() {
           <td style="color:var(--magenta); font-weight:700;">${Number(l.xp_reward || 0)} XP</td>
         </tr>
       `).join('')
-    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No lesson telemetry yet.</td></tr>`;
+    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
 }
 
 function renderLessonsView() {
@@ -358,40 +334,31 @@ function renderLessonsView() {
     <div class="cp-panel lesson-full-card">
       <div>
         <div class="lesson-meta-line">
-          ${escapeHtml(l.location_name || 'SECTOR')} • ${escapeHtml(l.mst4_weeks || 'MST 4')} • ${Number(l.xp_reward || 0)} XP
+          ${escapeHtml(l.location_name || 'SECTOR')} • ${escapeHtml(l.mst4_weeks || '—')} • ${Number(l.xp_reward || 0)} XP
         </div>
         <h3>${escapeHtml(l.title)}</h3>
         <p>${escapeHtml(l.content)}</p>
         ${l.dict_competency ? `<div class="lesson-brief"><strong>DICT:</strong> ${escapeHtml(l.dict_competency)}</div>` : ''}
-        ${l.mission_3d_brief ? `<div class="lesson-brief"><strong>3D Mission:</strong> ${escapeHtml(l.mission_3d_brief)}</div>` : ''}
+        ${l.mission_3d_brief ? `<div class="lesson-brief"><strong>3D:</strong> ${escapeHtml(l.mission_3d_brief)}</div>` : ''}
       </div>
       <div>
         <div class="lesson-stats-row">
-          <span>PASS: ${Number(l.success_rate || 0)}%</span>
-          <span>AVG: ${Number(l.avg_quiz || 0)}%</span>
-          <span>ATTEMPTS: ${Number(l.total_attempts || 0)}</span>
+          <span>PASS ${Number(l.success_rate || 0)}%</span>
+          <span>AVG ${Number(l.avg_quiz || 0)}%</span>
+          <span>${Number(l.total_attempts || 0)} ATTEMPTS</span>
         </div>
-        <button type="button" class="cp-notch-btn cyan-btn full-w" onclick="openLessonModal(${l.lesson_id})">
-          EDIT / DELETE LESSON
-        </button>
+        <button type="button" class="cp-notch-btn cyan-btn full-w" onclick="openLessonModal(${l.lesson_id})">EDIT</button>
       </div>
     </div>
   `).join('');
 }
 
-// ==========================================
-// QUIZ ITEM ANALYSIS (NON-GRAPHIC TABLE)
-// ==========================================
 async function loadItemAnalysis() {
   try {
     const res = await fetch('/api/admin/item-analysis');
     const data = await res.json();
-    if (res.ok && data.success) {
-      state.itemAnalysis = data.items || [];
-    }
-  } catch (e) {
-    console.error('Item analysis load error:', e);
-  }
+    if (res.ok && data.success) state.itemAnalysis = data.items || [];
+  } catch {}
   renderItemAnalysisTable();
 }
 
@@ -429,15 +396,13 @@ function renderItemAnalysisTable() {
           </tr>
         `;
       }).join('')
-    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No matching quiz items.</td></tr>`;
+    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
 }
 
-// ==========================================
-// LESSON CRUD
-// ==========================================
+// LESSONS CRUD
 function openAddLessonModal() {
-  document.getElementById('modal-lesson-tag').textContent = 'NEW MODULE';
-  document.getElementById('modal-lesson-heading').textContent = 'ADD LESSON MODULE';
+  document.getElementById('modal-lesson-tag').textContent = 'NEW';
+  document.getElementById('modal-lesson-heading').textContent = 'ADD LESSON';
   document.getElementById('edit-lesson-id').value = '';
   document.getElementById('edit-lesson-title').value = '';
   document.getElementById('edit-lesson-weeks').value = '';
@@ -452,8 +417,8 @@ function openAddLessonModal() {
 function openLessonModal(lessonId) {
   const lesson = state.lessons.find(l => l.lesson_id === lessonId);
   if (!lesson) return;
-  document.getElementById('modal-lesson-tag').textContent = `LESSON #0${lesson.lesson_id}`;
-  document.getElementById('modal-lesson-heading').textContent = 'EDIT LESSON MODULE';
+  document.getElementById('modal-lesson-tag').textContent = `#0${lesson.lesson_id}`;
+  document.getElementById('modal-lesson-heading').textContent = 'EDIT LESSON';
   document.getElementById('edit-lesson-id').value = lesson.lesson_id;
   document.getElementById('edit-lesson-title').value = lesson.title || '';
   document.getElementById('edit-lesson-weeks').value = lesson.mst4_weeks || '';
@@ -482,55 +447,47 @@ async function saveLessonEdit() {
   };
 
   if (!payload.title || !payload.content) {
-    return showToast('MISSING FIELDS', 'Enter both a title and lesson content.', true);
+    return showToast('ERROR', 'Title and content required.', true);
   }
 
   try {
-    const url = rawId ? `/api/admin/lessons/${rawId}` : '/api/admin/lessons';
-    const method = rawId ? 'PUT' : 'POST';
-    const res = await fetch(url, {
-      method,
+    const res = await fetch(rawId ? `/api/admin/lessons/${rawId}` : '/api/admin/lessons', {
+      method: rawId ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error('Save failed');
+    if (!res.ok) throw new Error();
     closeLessonModal();
-    showToast(rawId ? 'MODULE UPDATED' : 'MODULE CREATED', `${payload.title} saved to TiDB.`);
+    showToast('SAVED', payload.title);
     await initDashboard();
   } catch {
-    showToast('ERROR', 'Could not save lesson module.', true);
+    showToast('ERROR', 'Save failed.', true);
   }
 }
 
 async function deleteLesson() {
   const id = parseInt(document.getElementById('edit-lesson-id').value, 10);
-  if (!id || !confirm('Delete this Lesson Module from the database?')) return;
+  if (!id || !confirm('Delete this lesson?')) return;
 
   try {
     await fetch(`/api/admin/lessons/${id}`, { method: 'DELETE' });
     closeLessonModal();
-    showToast('MODULE DELETED', `Lesson #${id} removed from TiDB.`);
+    showToast('DELETED', `Lesson #${id}`);
     await initDashboard();
   } catch {
-    showToast('ERROR', 'Could not delete lesson.', true);
+    showToast('ERROR', 'Delete failed.', true);
   }
 }
 
-// ==========================================
-// QUIZ MATRIX CRUD
-// ==========================================
+// QUIZZES CRUD
 async function loadAssessmentQuestions() {
   const lessonId = document.getElementById('quiz-lesson-select')?.value || (state.lessons[0]?.lesson_id || 1);
   const type = document.getElementById('quiz-type-select')?.value || 'pre_test';
 
   try {
     const res = await fetch(`/api/admin/questions?lessonId=${lessonId}&assessmentType=${type}`);
-    if (res.ok) {
-      state.currentQuestions = await res.json();
-    }
-  } catch (e) {
-    console.error('Questions load error:', e);
-  }
+    if (res.ok) state.currentQuestions = await res.json();
+  } catch {}
   renderQuestionTable();
 }
 
@@ -551,15 +508,15 @@ function renderQuestionTable() {
             <tr>
               <td><strong>#0${q.question_order}</strong></td>
               <td>${escapeHtml(q.question_text)}</td>
-              <td style="color:var(--cyan-light);">${escapeHtml(correctOpt ? correctOpt.option_text : 'N/A')}</td>
-              <td>${q.points || 1} PT</td>
+              <td style="color:var(--cyan-light);">${escapeHtml(correctOpt ? correctOpt.option_text : '—')}</td>
+              <td>${q.points || 1}</td>
               <td>
                 <button type="button" class="cp-notch-btn cyan-btn sm" onclick="openQuestionModal(${idx})">EDIT</button>
               </td>
             </tr>
           `;
         }).join('')
-      : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No matching questions.</td></tr>`;
+      : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
   }
 
   if (previewBody) {
@@ -570,20 +527,20 @@ function renderQuestionTable() {
             <tr>
               <td><strong>#0${q.question_order}</strong></td>
               <td>${escapeHtml(q.question_text)}</td>
-              <td style="color:var(--cyan-light);">${escapeHtml(correctOpt ? correctOpt.option_text : 'N/A')}</td>
+              <td style="color:var(--cyan-light);">${escapeHtml(correctOpt ? correctOpt.option_text : '—')}</td>
               <td>
                 <button type="button" class="cp-notch-btn cyan-btn sm" onclick="openQuestionModal(${idx})">EDIT</button>
               </td>
             </tr>
           `;
         }).join('')
-      : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No questions found for this assessment.</td></tr>`;
+      : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
   }
 }
 
 function openAddQuestionModal() {
   document.getElementById('edit-question-index').value = '';
-  document.getElementById('modal-question-tag').textContent = 'NEW QUESTION';
+  document.getElementById('modal-question-tag').textContent = 'NEW';
   document.getElementById('modal-question-heading').textContent = 'ADD QUESTION';
   document.getElementById('edit-question-text').value = '';
   document.getElementById('delete-question-btn').style.display = 'none';
@@ -602,7 +559,7 @@ function openQuestionModal(idx) {
   const q = state.currentQuestions[idx];
   if (!q) return;
   document.getElementById('edit-question-index').value = idx;
-  document.getElementById('modal-question-tag').textContent = `QUESTION #0${q.question_order}`;
+  document.getElementById('modal-question-tag').textContent = `#0${q.question_order}`;
   document.getElementById('modal-question-heading').textContent = 'EDIT QUESTION';
   document.getElementById('edit-question-text').value = q.question_text || '';
   document.getElementById('delete-question-btn').style.display = 'inline-block';
@@ -627,9 +584,7 @@ async function saveQuestionModal() {
   const selectedRadio = document.querySelector('input[name="modal-correct-opt"]:checked');
   const correctIdx = selectedRadio ? parseInt(selectedRadio.value, 10) : 0;
 
-  if (!question_text) {
-    return showToast('MISSING PROMPT', 'Please enter a question prompt.', true);
-  }
+  if (!question_text) return showToast('ERROR', 'Question required.', true);
 
   try {
     if (rawIdx === '') {
@@ -647,7 +602,7 @@ async function saveQuestionModal() {
       });
 
       closeQuestionModal();
-      showToast('QUESTION ADDED', 'Saved to TiDB Cloud.');
+      showToast('SAVED', 'Question added.');
       await initDashboard();
     } else {
       const idx = parseInt(rawIdx, 10);
@@ -665,42 +620,36 @@ async function saveQuestionModal() {
       });
 
       closeQuestionModal();
-      showToast('QUESTION SAVED', `Question #${q.question_order} updated.`);
+      showToast('SAVED', `Question #${q.question_order}`);
       await loadAssessmentQuestions();
     }
   } catch {
-    showToast('ERROR', 'Failed to save question.', true);
+    showToast('ERROR', 'Save failed.', true);
   }
 }
 
 async function deleteQuestionModal() {
   const idx = parseInt(document.getElementById('edit-question-index').value, 10);
   const q = state.currentQuestions[idx];
-  if (!q || !confirm(`Delete Question #${q.question_order} from the database?`)) return;
+  if (!q || !confirm(`Delete Question #${q.question_order}?`)) return;
 
   try {
     await fetch(`/api/admin/questions/${q.question_id}`, { method: 'DELETE' });
     closeQuestionModal();
-    showToast('QUESTION DELETED', `Question #${q.question_order} removed.`);
+    showToast('DELETED', `Question #${q.question_order}`);
     await initDashboard();
   } catch {
-    showToast('ERROR', 'Could not delete question.', true);
+    showToast('ERROR', 'Delete failed.', true);
   }
 }
 
-// ==========================================
-// SOCIAL ENGINEERING NPC SCENARIOS CRUD
-// ==========================================
+// NPCS CRUD
 async function loadNpcs() {
   try {
     const res = await fetch('/api/admin/npcs');
     const data = await res.json();
-    if (res.ok && data.success) {
-      state.npcs = data.npcs || [];
-    }
-  } catch (e) {
-    console.error('NPC load error:', e);
-  }
+    if (res.ok && data.success) state.npcs = data.npcs || [];
+  } catch {}
   renderNpcTable();
 }
 
@@ -733,13 +682,13 @@ function renderNpcTable() {
           </td>
         </tr>
       `).join('')
-    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No NPC scenarios found.</td></tr>`;
+    : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
 }
 
 function openNpcModal(scenarioId = null) {
   const npc = scenarioId ? state.npcs.find(n => n.scenario_id === scenarioId) : null;
-  document.getElementById('modal-npc-tag').textContent = npc ? `SCENARIO #${npc.scenario_id}` : 'NEW SCENARIO';
-  document.getElementById('modal-npc-heading').textContent = npc ? 'EDIT NPC SCENARIO' : 'ADD NPC SCENARIO';
+  document.getElementById('modal-npc-tag').textContent = npc ? `#${npc.scenario_id}` : 'NEW';
+  document.getElementById('modal-npc-heading').textContent = npc ? 'EDIT NPC' : 'ADD NPC';
   document.getElementById('edit-npc-id').value = npc ? npc.scenario_id : '';
   document.getElementById('edit-npc-lesson').value = npc ? npc.lesson_id : (state.lessons[0]?.lesson_id || 1);
   document.getElementById('edit-npc-name').value = npc ? npc.npc_name : '';
@@ -760,7 +709,6 @@ function closeNpcModal() {
 
 async function saveNpcScenario() {
   const id = document.getElementById('edit-npc-id').value;
-  const flagsRaw = document.getElementById('edit-npc-flags').value;
   const payload = {
     lesson_id: Number(document.getElementById('edit-npc-lesson').value || 1),
     npc_name: document.getElementById('edit-npc-name').value.trim(),
@@ -769,12 +717,12 @@ async function saveNpcScenario() {
     expected_action: document.getElementById('edit-npc-action').value,
     xp_reward: Number(document.getElementById('edit-npc-xp').value || 50),
     dialogue_prompt: document.getElementById('edit-npc-dialogue').value.trim(),
-    red_flags: flagsRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    red_flags: document.getElementById('edit-npc-flags').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
     breach_debrief: document.getElementById('edit-npc-debrief').value.trim()
   };
 
   if (!payload.npc_name || !payload.dialogue_prompt) {
-    return showToast('MISSING FIELDS', 'NPC name and dialogue prompt are required.', true);
+    return showToast('ERROR', 'Name and dialogue required.', true);
   }
 
   try {
@@ -784,46 +732,39 @@ async function saveNpcScenario() {
       body: JSON.stringify(payload)
     });
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.message || 'Save failed');
+    if (!res.ok || !data.success) throw new Error(data.message);
     closeNpcModal();
-    showToast(id ? 'NPC UPDATED' : 'NPC CREATED', `${payload.npc_name} saved to TiDB.`);
+    showToast('SAVED', payload.npc_name);
     await loadNpcs();
   } catch (err) {
-    showToast('ERROR', err.message || 'Could not save NPC scenario.', true);
+    showToast('ERROR', err.message || 'Save failed.', true);
   }
 }
 
 async function deleteNpcScenario() {
   const id = document.getElementById('edit-npc-id').value;
-  if (!id) return;
-  await quickDeleteNpc(id, true);
+  if (id) await quickDeleteNpc(id, true);
 }
 
 async function quickDeleteNpc(id, closeAfter = false) {
-  if (!confirm(`Delete NPC Scenario #${id}?`)) return;
+  if (!confirm(`Delete NPC #${id}?`)) return;
   try {
     await fetch(`/api/admin/npcs/${id}`, { method: 'DELETE' });
     if (closeAfter) closeNpcModal();
-    showToast('NPC DELETED', `Scenario #${id} removed.`);
+    showToast('DELETED', `NPC #${id}`);
     await loadNpcs();
   } catch {
-    showToast('ERROR', 'Could not delete NPC scenario.', true);
+    showToast('ERROR', 'Delete failed.', true);
   }
 }
 
-// ==========================================
-// REWARDS CATALOG CRUD
-// ==========================================
+// REWARDS CRUD
 async function loadRewards() {
   try {
     const res = await fetch('/api/admin/rewards');
     const data = await res.json();
-    if (res.ok && data.success) {
-      state.rewards = data.rewards || [];
-    }
-  } catch (e) {
-    console.error('Rewards load error:', e);
-  }
+    if (res.ok && data.success) state.rewards = data.rewards || [];
+  } catch {}
   renderRewardsTable();
 }
 
@@ -848,7 +789,7 @@ function renderRewardsTable() {
           </td>
         </tr>
       `).join('')
-    : `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No rewards found.</td></tr>`;
+    : `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No data.</td></tr>`;
 }
 
 function openRewardModal() {
@@ -874,7 +815,7 @@ async function saveNewReward() {
   };
 
   if (!payload.reward_code || !payload.reward_name || !payload.unlock_rule) {
-    return showToast('MISSING FIELDS', 'Code, name, and unlock rule are required.', true);
+    return showToast('ERROR', 'Code, name, and rule required.', true);
   }
 
   try {
@@ -884,33 +825,29 @@ async function saveNewReward() {
       body: JSON.stringify(payload)
     });
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.message || 'Create failed');
+    if (!res.ok || !data.success) throw new Error(data.message);
     closeRewardModal();
-    showToast('REWARD CREATED', `${payload.reward_name} added to catalog.`);
+    showToast('SAVED', payload.reward_name);
     await loadRewards();
   } catch (err) {
-    showToast('ERROR', err.message || 'Could not create reward.', true);
+    showToast('ERROR', err.message || 'Save failed.', true);
   }
 }
 
 async function deleteReward(rewardId) {
-  if (!confirm('Delete this reward from the catalog?')) return;
+  if (!confirm('Delete this reward?')) return;
   try {
     await fetch(`/api/admin/rewards/${rewardId}`, { method: 'DELETE' });
-    showToast('REWARD DELETED', `Reward #${rewardId} removed.`);
+    showToast('DELETED', `Reward #${rewardId}`);
     await loadRewards();
   } catch {
-    showToast('ERROR', 'Could not delete reward.', true);
+    showToast('ERROR', 'Delete failed.', true);
   }
 }
 
-// ==========================================
-// EXCEL (.XLSX) REPORT EXPORT
-// ==========================================
+// EXCEL EXPORT
 async function exportAnalyticsToExcel() {
-  if (typeof XLSX === 'undefined') {
-    return showToast('EXPORT ERROR', 'SheetJS library is still loading. Try again.', true);
-  }
+  if (typeof XLSX === 'undefined') return showToast('ERROR', 'Exporter unavailable.', true);
 
   let learners = [];
   let lessonStats = [];
@@ -924,84 +861,128 @@ async function exportAnalyticsToExcel() {
       lessonStats = data.lessonStats || [];
       questionBank = data.questionBank || [];
     }
-  } catch (e) {
-    console.error('Export fetch error:', e);
-  }
+  } catch {}
 
   const wb = XLSX.utils.book_new();
 
   const sheet1Data = (lessonStats.length ? lessonStats : state.lessons).map(l => ({
     'Lesson ID': `L0${l.lesson_id}`,
-    'Game Sector': l.location_name || 'Sector',
-    'Lesson Title': l.title,
-    'XP Reward': Number(l.xp_reward || 0),
-    'Pre-Test Avg (%)': Number(l.pre_avg || 0),
-    'Missions 1-5 Avg (%)': Number(l.mission_avg ?? l.avg_quiz ?? 0),
-    'Post-Test Avg (%)': Number(l.post_avg || 0),
-    'Score Gain (%)': Number(((l.post_avg || 0) - (l.pre_avg || 0)).toFixed(1)),
+    'Sector': l.location_name || '—',
+    'Title': l.title,
+    'XP': Number(l.xp_reward || 0),
+    'Pre-Test (%)': Number(l.pre_avg || 0),
+    'Missions (%)': Number(l.mission_avg ?? l.avg_quiz ?? 0),
+    'Post-Test (%)': Number(l.post_avg || 0),
+    'Gain (%)': Number(((l.post_avg || 0) - (l.pre_avg || 0)).toFixed(1)),
     'Pass Rate (%)': Number(l.pass_rate ?? l.success_rate ?? 0)
   }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet1Data), 'Lesson Telemetry');
 
   const sheet2Headers = [
-    'User ID', 'Username', 'Email', 'Respondent Category', 'Age',
-    'Age Bracket', 'Pre-Test Avg (%)', 'Missions Avg (%)',
-    'Post-Test Avg (%)', 'Overall Score Avg (%)', 'Total Quiz Attempts'
+    'User ID', 'Username', 'Email', 'Age', 'Age Bracket',
+    'Pre-Test (%)', 'Missions (%)', 'Post-Test (%)', 'Overall (%)', 'Attempts'
   ];
   const sheet2Data = learners.map(u => {
     const age = u.age ? Number(u.age) : null;
-    const bracket = !age ? 'N/A' : age < 13 ? 'Under 13' : age <= 15 ? '13-15 YRS' : age <= 18 ? '16-18 YRS' : age <= 21 ? '19-21 YRS' : '22+ YRS';
+    const bracket = !age ? 'N/A' : age < 13 ? 'Under 13' : age <= 15 ? '13-15' : age <= 18 ? '16-18' : age <= 21 ? '19-21' : '22+';
     return {
       'User ID': u.user_id,
       'Username': u.username,
-      'Email': u.email || 'N/A',
-      'Respondent Category': 'Learner',
-      'Age': age ?? 'N/A',
+      'Email': u.email || '—',
+      'Age': age ?? '—',
       'Age Bracket': bracket,
-      'Pre-Test Avg (%)': Number(u.pre_test_avg || 0),
-      'Missions Avg (%)': Number(u.mission_avg || 0),
-      'Post-Test Avg (%)': Number(u.post_test_avg || 0),
-      'Overall Score Avg (%)': Number(u.overall_avg || 0),
-      'Total Quiz Attempts': Number(u.total_attempts || 0)
+      'Pre-Test (%)': Number(u.pre_test_avg || 0),
+      'Missions (%)': Number(u.mission_avg || 0),
+      'Post-Test (%)': Number(u.post_test_avg || 0),
+      'Overall (%)': Number(u.overall_avg || 0),
+      'Attempts': Number(u.total_attempts || 0)
     };
   });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet2Data, { header: sheet2Headers }), 'Learner Profiles & Scores');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet2Data, { header: sheet2Headers }), 'Learners');
 
   const sheet3Data = state.demographics.map(d => ({
     'Age Group': d.group,
-    'Learners': d.count,
-    'Distribution (%)': d.percent,
-    'Average Quiz Score (%)': Number(d.avgScore || 0)
+    'Count': d.count,
+    'Share (%)': d.percent,
+    'Avg Score (%)': Number(d.avgScore || 0)
   }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet3Data), 'Age Demographics');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet3Data), 'Age Groups');
 
   const sheet4Data = state.itemAnalysis.map(item => ({
-    'Question ID': item.question_id,
+    'ID': item.question_id,
     'Lesson': item.lesson_title,
-    'Assessment Type': String(item.assessment_type || '').toUpperCase(),
-    'Question Prompt': item.question_text,
-    'Correct': Number(item.correct_count || 0),
-    'Incorrect': Number(item.incorrect_count || 0),
-    'Miss Rate (%)': Number(item.miss_rate || 0),
-    'Flag': item.difficulty_flag
+    'Type': String(item.assessment_type || '').toUpperCase(),
+    'Question': item.question_text,
+    'Right': Number(item.correct_count || 0),
+    'Wrong': Number(item.incorrect_count || 0),
+    'Miss (%)': Number(item.miss_rate || 0),
+    'Status': item.difficulty_flag
   }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet4Data), 'Quiz Item Analysis');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet4Data), 'Item Analysis');
 
-  const sheet5Headers = ['Lesson ID', 'Lesson Title', 'Assessment Type', 'Question #', 'Question Prompt', 'Correct Answer', 'Points'];
+  const sheet5Headers = ['Lesson ID', 'Lesson', 'Type', '#', 'Question', 'Answer', 'Points'];
   const sheet5Data = questionBank.map(q => ({
     'Lesson ID': `L0${q.lesson_id}`,
-    'Lesson Title': q.lesson_title,
-    'Assessment Type': String(q.assessment_type || '').toUpperCase(),
-    'Question #': q.question_order,
-    'Question Prompt': q.question_text,
-    'Correct Answer': q.correct_answer || 'N/A',
+    'Lesson': q.lesson_title,
+    'Type': String(q.assessment_type || '').toUpperCase(),
+    '#': q.question_order,
+    'Question': q.question_text,
+    'Answer': q.correct_answer || '—',
     'Points': q.points || 1
   }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet5Data, { header: sheet5Headers }), 'Live Question Bank');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet5Data, { header: sheet5Headers }), 'Questions');
 
   const dateStamp = new Date().toISOString().slice(0, 10);
-  XLSX.writeFile(wb, `WebRPG_Data_Gathering_Report_${dateStamp}.xlsx`);
-  showToast('EXCEL EXPORTED', 'Live TiDB report workbook downloaded.');
+  XLSX.writeFile(wb, `WebRPG_Report_${dateStamp}.xlsx`);
+  showToast('EXPORTED', `WebRPG_Report_${dateStamp}.xlsx`);
 }
 
+// AUTO-HYDRATE RESPONSIVE TABLE CARDS (MOBILE & TABLET)
+function hydrateResponsiveTable(table) {
+  const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
+  if (!headers.length) return;
+
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    const cells = tr.querySelectorAll('td');
+    cells.forEach((td, idx) => {
+      if (td.hasAttribute('colspan')) return;
+
+      const label = headers[idx] || '';
+      if (td.dataset.label !== label) td.dataset.label = label;
+
+      if (!td.querySelector(':scope > .cell-val')) {
+        const wrap = document.createElement('span');
+        wrap.className = 'cell-val';
+        while (td.firstChild) wrap.appendChild(td.firstChild);
+        td.appendChild(wrap);
+      }
+
+      const hasActionBtn = Boolean(td.querySelector('button'));
+      td.classList.toggle('cell-actions', hasActionBtn);
+
+      const textLen = (td.querySelector(':scope > .cell-val')?.textContent || '').trim().length;
+      td.classList.toggle('cell-block', !hasActionBtn && textLen > 38);
+    });
+  });
+}
+
+function initResponsiveTables() {
+  const tables = document.querySelectorAll('.cp-data-table');
+  const observer = new MutationObserver(mutations => {
+    const dirty = new Set();
+    mutations.forEach(m => {
+      const table = m.target.closest?.('.cp-data-table');
+      if (table) dirty.add(table);
+    });
+    dirty.forEach(hydrateResponsiveTable);
+  });
+
+  tables.forEach(table => {
+    hydrateResponsiveTable(table);
+    const tbody = table.querySelector('tbody');
+    if (tbody) observer.observe(tbody, { childList: true });
+  });
+}
+
+initResponsiveTables();
 initDashboard();
