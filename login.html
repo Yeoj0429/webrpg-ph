@@ -234,7 +234,7 @@
   <div id="portal-card" class="login-card">
     <div class="brand-logo">WEBRPG<span>!</span></div>
 
-    <div class="mode-tabs">
+    <div id="mode-tabs" class="mode-tabs">
       <button type="button" id="tab-login" class="mode-tab active" onclick="switchMode('login')">SIGN IN</button>
       <button type="button" id="tab-register" class="mode-tab" onclick="switchMode('register')">REGISTER</button>
     </div>
@@ -364,7 +364,7 @@
       </div>
     </div>
 
-    <a href="index.html" class="back-link">← HOME</a>
+    <a href="index.html" id="home-link" class="back-link">← HOME</a>
   </div>
 
   <script>
@@ -411,6 +411,9 @@
     function switchMode(mode) {
       clearMessages();
       hideAllPanels();
+      document.getElementById('mode-tabs').style.display = 'grid';
+      document.getElementById('home-link').style.display = 'block';
+
       if (mode === 'register') {
         document.getElementById('tab-register').classList.add('active');
         document.getElementById('register-form').style.display = 'block';
@@ -424,6 +427,8 @@
     function openVerifyMode(email, noticeText = '', startCooldown = true) {
       clearMessages();
       hideAllPanels();
+      document.getElementById('mode-tabs').style.display = 'none';
+      document.getElementById('home-link').style.display = 'none';
       pendingVerifyEmail = email;
       document.getElementById('verify-email-label').textContent = email;
       document.getElementById('verify-code').value = '';
@@ -435,6 +440,8 @@
     function openForgotMode() {
       clearMessages();
       hideAllPanels();
+      document.getElementById('mode-tabs').style.display = 'none';
+      document.getElementById('home-link').style.display = 'none';
       document.getElementById('forgot-panel').style.display = 'block';
       document.getElementById('forgot-request-form').style.display = 'block';
       document.getElementById('forgot-reset-form').style.display = 'none';
