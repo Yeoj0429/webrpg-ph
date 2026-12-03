@@ -3,6 +3,7 @@ const mysql = require('mysql2/promise');
 const cors = require('cors');
 const path = require('path');
 const crypto = require('crypto');
+const nodemailer = require('nodemailer');
 
 const app = express();
 app.use(cors());
@@ -554,8 +555,85 @@ app.delete('/api/admin/users/:id', async (req, res) => {
 });
 
 // ==========================================
-// 5. UNIFIED AUTH (LOGIN & REGISTER)
+// 5. UNIFIED AUTH, EMAIL VERIFICATION & PASSWORD RESET
 // ==========================================
+function createMailTransporter() {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  const port = Number(process.env.SMTP_PORT || 465);
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port,
+    secure: port === 465,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS
+    }
+  });
+}
+
+async function isOnOtpCooldown(conn, email, purpose, cooldownSeconds = 60) {
+  const [[recent]] = await conn.query(
+    `SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS elapsed
+     FROM email_otps
+     WHERE LOWER(email) = ? AND purpose = ?
+     ORDER BY otp_id DESC
+     LIMIT 1`,
+    [email, purpose]
+  );
+  if (!recent || recent.elapsed === null) return 0;
+  return recent.elapsed < cooldownSeconds ? cooldownSeconds - recent.elapsed : 0;
+}
+
+async function issueAndSendOtp(conn, user, purpose) {
+  const cleanEmail = String(user.email).trim().toLowerCase();
+  const code = String(crypto.randomInt(100000, 1000000));
+  const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+
+  // Invalidate any previous active OTPs for this user & purpose
+  await conn.query(
+    `UPDATE email_otps SET used = 1 WHERE user_id = ? AND purpose = ? AND used = 0`,
+    [user.user_id, purpose]
+  );
+
+  await conn.query(
+    `INSERT INTO email_otps (user_id, email, purpose, code_hash, expires_at)
+     VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE))`,
+    [user.user_id, cleanEmail, purpose, codeHash]
+  );
+
+  const isReset = purpose === 'password_reset';
+  const subject = isReset ? 'WebRPG! Password Reset Code' : 'WebRPG! Verify Your Account';
+  const heading = isReset ? 'WEBRPG! Password Reset' : 'WEBRPG! Account Verification';
+  const intro = isReset
+    ? 'Use the 6-digit code below to reset your password.'
+    : 'Welcome, Runner! Enter the 6-digit code below to verify your email and activate your account.';
+
+  const transporter = createMailTransporter();
+  if (transporter) {
+    await transporter.sendMail({
+      from: `"WebRPG! Support" <${process.env.SMTP_USER}>`,
+      to: user.email,
+      subject,
+      html: `
+        <div style="font-family:Arial,sans-serif;background:#080B1A;color:#EDE9F7;padding:24px;border:1px solid #4AD8F0;">
+          <h2 style="color:#8CEEF6;margin-top:0;">${heading}</h2>
+          <p>Hi <strong>${user.username}</strong>,</p>
+          <p>${intro} This code expires in <strong>5 minutes</strong>.</p>
+          <div style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#4AD8F0;background:#101630;padding:14px;text-align:center;border:1px solid #2696E8;margin:18px 0;">
+            ${code}
+          </div>
+          <p style="font-size:12px;color:#9AA8CE;">If you did not request this, you can safely ignore this email.</p>
+        </div>
+      `
+    });
+  } else if (process.env.NODE_ENV !== 'production') {
+    console.log(`[DEV OTP - ${purpose.toUpperCase()}] ${user.email}: ${code}`);
+  } else {
+    throw new Error('Email service is not configured on the server.');
+  }
+}
+
+// POST Login (Blocks unverified learners and prompts OTP verification)
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { identifier = '', password = '' } = req.body;
@@ -564,9 +642,11 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const [[user]] = await pool.query(
-      `SELECT user_id, username, email, password_hash, role, COALESCE(account_status, 'active') AS account_status
+      `SELECT user_id, username, email, password_hash, role,
+              COALESCE(account_status, 'active') AS account_status,
+              COALESCE(is_verified, 1) AS is_verified
        FROM users
-       WHERE username = ? OR email = ?
+       WHERE username = ? OR LOWER(email) = LOWER(?)
        LIMIT 1`,
       [identifier.trim(), identifier.trim()]
     );
@@ -580,6 +660,15 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(403).json({
         success: false,
         message: `Your account is currently ${user.account_status}.`
+      });
+    }
+
+    if (user.role === 'learner' && Number(user.is_verified) === 0) {
+      return res.status(403).json({
+        success: false,
+        requires_verification: true,
+        email: user.email,
+        message: 'Your email is not verified yet. Enter your 6-digit code or request a new one.'
       });
     }
 
@@ -600,73 +689,290 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
+// POST Register (Creates unverified learner & sends 6-digit verification OTP)
 app.post('/api/auth/register', async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const {
-      username = '',
-      email = '',
-      password = '',
-      first_name = '',
-      last_name = '',
-      age,
-      sex = 'prefer_not_to_say'
-    } = req.body;
+    const cleanUsername = String(req.body.username || '').trim();
+    const cleanEmail = String(req.body.email || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
+    const firstName = String(req.body.first_name || '').trim();
+    const lastName = String(req.body.last_name || '').trim();
+    const sex = String(req.body.sex || 'prefer_not_to_say');
+    const numericAge = Number(req.body.age);
 
-    if (!username.trim() || !email.trim() || !password || !first_name.trim() || !last_name.trim() || !age) {
+    if (!cleanUsername || !cleanEmail || !password || !firstName || !lastName || !req.body.age) {
       return res.status(400).json({ success: false, message: 'Please fill in all required fields.' });
     }
-
     if (password.length < 6) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
     }
-
-    const numericAge = Number(age);
     if (Number.isNaN(numericAge) || numericAge < 10 || numericAge > 99) {
       return res.status(400).json({ success: false, message: 'Please enter a valid age.' });
     }
 
-    const [existing] = await conn.query(
-      `SELECT user_id FROM users WHERE username = ? OR email = ? LIMIT 1`,
-      [username.trim(), email.trim()]
+    const [matches] = await conn.query(
+      `SELECT user_id, username, LOWER(email) AS email, COALESCE(is_verified, 1) AS is_verified
+       FROM users
+       WHERE LOWER(username) = LOWER(?) OR LOWER(email) = ?`,
+      [cleanUsername, cleanEmail]
     );
-    if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: 'Username or email is already registered.' });
+
+    const existingByEmail = matches.find(m => m.email === cleanEmail);
+    const existingByUsername = matches.find(m => m.username.toLowerCase() === cleanUsername.toLowerCase());
+
+    // Block if email belongs to a verified account, or username belongs to another account
+    if (existingByEmail && Number(existingByEmail.is_verified) === 1) {
+      return res.status(409).json({ success: false, message: 'This email is already registered.' });
+    }
+    if (existingByUsername && (!existingByEmail || existingByUsername.user_id !== existingByEmail.user_id)) {
+      return res.status(409).json({ success: false, message: 'This username is already taken.' });
+    }
+
+    const waitSeconds = await isOnOtpCooldown(conn, cleanEmail, 'register');
+    if (waitSeconds > 0) {
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSeconds}s before requesting another verification code.`
+      });
     }
 
     await conn.beginTransaction();
-
     const passwordHash = hashPassword(password);
-    const [userResult] = await conn.query(
-      `INSERT INTO users (username, email, password_hash, role, account_status)
-       VALUES (?, ?, ?, 'learner', 'active')`,
-      [username.trim(), email.trim(), passwordHash]
-    );
-    const newUserId = userResult.insertId;
+    let targetUserId;
 
-    await conn.query(
-      `INSERT INTO learner_profiles (user_id, first_name, last_name, age, sex, total_xp, current_level)
-       VALUES (?, ?, ?, ?, ?, 0, 1)`,
-      [newUserId, first_name.trim(), last_name.trim(), numericAge, sex]
-    );
+    if (existingByEmail && Number(existingByEmail.is_verified) === 0) {
+      // Allow re-registering an abandoned unverified account
+      targetUserId = existingByEmail.user_id;
+      await conn.query(
+        `UPDATE users SET username = ?, password_hash = ? WHERE user_id = ?`,
+        [cleanUsername, passwordHash, targetUserId]
+      );
+      await conn.query(
+        `UPDATE learner_profiles SET first_name = ?, last_name = ?, age = ?, sex = ? WHERE user_id = ?`,
+        [firstName, lastName, numericAge, sex, targetUserId]
+      );
+    } else {
+      const [userResult] = await conn.query(
+        `INSERT INTO users (username, email, password_hash, role, account_status, is_verified)
+         VALUES (?, ?, ?, 'learner', 'active', 0)`,
+        [cleanUsername, cleanEmail, passwordHash]
+      );
+      targetUserId = userResult.insertId;
 
+      await conn.query(
+        `INSERT INTO learner_profiles (user_id, first_name, last_name, age, sex, total_xp, current_level)
+         VALUES (?, ?, ?, ?, ?, 0, 1)`,
+        [targetUserId, firstName, lastName, numericAge, sex]
+      );
+    }
+
+    await issueAndSendOtp(conn, { user_id: targetUserId, username: cleanUsername, email: cleanEmail }, 'register');
     await conn.commit();
 
-    const token = crypto.randomBytes(24).toString('hex');
     res.status(201).json({
       success: true,
-      token,
-      user: {
-        user_id: newUserId,
-        username: username.trim(),
-        email: email.trim(),
-        role: 'learner'
-      }
+      requires_verification: true,
+      email: cleanEmail,
+      message: 'Verification code sent! Check your email (valid for 5 minutes).'
     });
   } catch (err) {
     await conn.rollback();
     console.error('POST /api/auth/register error:', err);
     res.status(500).json({ success: false, message: 'Registration failed: ' + err.message });
+  } finally {
+    conn.release();
+  }
+});
+
+// POST Verify Registration Email OTP -> Activates account & logs learner in
+app.post('/api/auth/verify-email', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const cleanEmail = String(req.body.email || '').trim().toLowerCase();
+    const code = String(req.body.code || '').trim();
+
+    if (!cleanEmail || !code) {
+      return res.status(400).json({ success: false, message: 'Email and 6-digit code are required.' });
+    }
+
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+
+    const [[otpRow]] = await conn.query(
+      `SELECT o.otp_id, u.user_id, u.username, u.email, u.role
+       FROM email_otps o
+       JOIN users u ON o.user_id = u.user_id
+       WHERE LOWER(o.email) = ? AND o.purpose = 'register' AND o.code_hash = ?
+         AND o.used = 0 AND o.expires_at > NOW()
+       ORDER BY o.otp_id DESC
+       LIMIT 1`,
+      [cleanEmail, codeHash]
+    );
+
+    if (!otpRow) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired verification code.' });
+    }
+
+    await conn.beginTransaction();
+    await conn.query(`UPDATE users SET is_verified = 1 WHERE user_id = ?`, [otpRow.user_id]);
+    await conn.query(`UPDATE email_otps SET used = 1 WHERE otp_id = ?`, [otpRow.otp_id]);
+    await conn.commit();
+
+    const token = crypto.randomBytes(24).toString('hex');
+    res.json({
+      success: true,
+      message: 'Email verified! Redirecting to your dashboard...',
+      token,
+      user: {
+        user_id: otpRow.user_id,
+        username: otpRow.username,
+        email: otpRow.email,
+        role: otpRow.role
+      }
+    });
+  } catch (err) {
+    await conn.rollback();
+    console.error('POST /api/auth/verify-email error:', err);
+    res.status(500).json({ success: false, message: 'Verification failed.' });
+  } finally {
+    conn.release();
+  }
+});
+
+// POST Resend Registration Verification OTP (60s Cooldown)
+app.post('/api/auth/resend-verification', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const cleanEmail = String(req.body.email || '').trim().toLowerCase();
+    if (!cleanEmail) {
+      return res.status(400).json({ success: false, message: 'Email is required.' });
+    }
+
+    const [[user]] = await conn.query(
+      `SELECT user_id, username, email, COALESCE(is_verified, 1) AS is_verified
+       FROM users
+       WHERE LOWER(email) = ? AND COALESCE(account_status, 'active') = 'active'
+       LIMIT 1`,
+      [cleanEmail]
+    );
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No account found with that email.' });
+    }
+    if (Number(user.is_verified) === 1) {
+      return res.status(400).json({ success: false, message: 'This email is already verified. Please sign in.' });
+    }
+
+    const waitSeconds = await isOnOtpCooldown(conn, cleanEmail, 'register');
+    if (waitSeconds > 0) {
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSeconds}s before resending.`
+      });
+    }
+
+    await issueAndSendOtp(conn, user, 'register');
+    res.json({ success: true, message: 'A new 6-digit verification code has been sent.' });
+  } catch (err) {
+    console.error('POST /api/auth/resend-verification error:', err);
+    res.status(500).json({ success: false, message: 'Could not resend verification code.' });
+  } finally {
+    conn.release();
+  }
+});
+
+// POST Forgot Password Step 1: Send Reset OTP (60s Cooldown)
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const cleanEmail = String(req.body.email || '').trim().toLowerCase();
+    if (!cleanEmail) {
+      return res.status(400).json({ success: false, message: 'Please enter your email address.' });
+    }
+
+    const [[user]] = await conn.query(
+      `SELECT user_id, username, email
+       FROM users
+       WHERE LOWER(email) = ? AND COALESCE(account_status, 'active') = 'active'
+       LIMIT 1`,
+      [cleanEmail]
+    );
+
+    // Always return generic success if not found (prevents account enumeration)
+    if (!user) {
+      return res.json({
+        success: true,
+        message: 'If that email is registered, a 6-digit reset code has been sent.'
+      });
+    }
+
+    const waitSeconds = await isOnOtpCooldown(conn, cleanEmail, 'password_reset');
+    if (waitSeconds > 0) {
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSeconds}s before requesting another reset code.`
+      });
+    }
+
+    await issueAndSendOtp(conn, user, 'password_reset');
+    res.json({
+      success: true,
+      message: 'If that email is registered, a 6-digit reset code has been sent.'
+    });
+  } catch (err) {
+    console.error('POST /api/auth/forgot-password error:', err);
+    res.status(500).json({ success: false, message: 'Could not send reset code.' });
+  } finally {
+    conn.release();
+  }
+});
+
+// POST Forgot Password Step 2: Verify Reset OTP & Save New Password
+app.post('/api/auth/reset-password', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const cleanEmail = String(req.body.email || '').trim().toLowerCase();
+    const code = String(req.body.code || '').trim();
+    const newPassword = String(req.body.new_password || '');
+
+    if (!cleanEmail || !code || !newPassword) {
+      return res.status(400).json({ success: false, message: 'All fields are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+    }
+
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+
+    const [[otpRow]] = await conn.query(
+      `SELECT otp_id, user_id
+       FROM email_otps
+       WHERE LOWER(email) = ? AND purpose = 'password_reset' AND code_hash = ?
+         AND used = 0 AND expires_at > NOW()
+       ORDER BY otp_id DESC
+       LIMIT 1`,
+      [cleanEmail, codeHash]
+    );
+
+    if (!otpRow) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired reset code.' });
+    }
+
+    await conn.beginTransaction();
+    const newHash = hashPassword(newPassword);
+    // Also mark is_verified = 1 since email ownership is now confirmed
+    await conn.query(
+      `UPDATE users SET password_hash = ?, is_verified = 1 WHERE user_id = ?`,
+      [newHash, otpRow.user_id]
+    );
+    await conn.query(`UPDATE email_otps SET used = 1 WHERE otp_id = ?`, [otpRow.otp_id]);
+    await conn.commit();
+
+    res.json({ success: true, message: 'Password updated! You can now sign in.' });
+  } catch (err) {
+    await conn.rollback();
+    console.error('POST /api/auth/reset-password error:', err);
+    res.status(500).json({ success: false, message: 'Failed to reset password.' });
   } finally {
     conn.release();
   }
