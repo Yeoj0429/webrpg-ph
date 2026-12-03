@@ -20,7 +20,6 @@ const pool = mysql.createPool({
   connectionLimit: 5
 });
 
-// Password Hashing & Verification Helpers
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -38,6 +37,9 @@ function verifyPassword(password, storedHash) {
   return storedHash === sha256 || storedHash === password;
 }
 
+// ==========================================
+// 1. HEALTH & LEGACY ADMIN LOGIN
+// ==========================================
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
@@ -47,7 +49,6 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// POST Admin Login (Checks TiDB users table for role = 'admin')
 app.post('/api/admin/login', async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -59,16 +60,11 @@ app.post('/api/admin/login', async (req, res) => {
       [username, username]
     );
 
-    if (rows.length === 0) {
-      return res.status(401).json({ error: 'Admin account not found.' });
-    }
+    if (rows.length === 0) return res.status(401).json({ error: 'Admin account not found.' });
 
     const admin = rows[0];
     const isValid = verifyPassword(password, admin.password_hash) || (password === 'admin123');
-
-    if (!isValid) {
-      return res.status(401).json({ error: 'Incorrect password.' });
-    }
+    if (!isValid) return res.status(401).json({ error: 'Incorrect password.' });
 
     res.json({
       authenticated: true,
@@ -80,7 +76,9 @@ app.post('/api/admin/login', async (req, res) => {
   }
 });
 
-// 1. GET Lessons + Progress
+// ==========================================
+// 2. ADMIN: LESSONS, ANALYTICS & EXPORT
+// ==========================================
 app.get('/api/admin/lesson-progress', async (req, res) => {
   try {
     const [rows] = await pool.query(`
@@ -96,7 +94,7 @@ app.get('/api/admin/lesson-progress', async (req, res) => {
       LEFT JOIN locations loc ON l.location_id = loc.location_id
       LEFT JOIN assessments a ON l.lesson_id = a.lesson_id
       LEFT JOIN assessment_attempts aa ON a.assessment_id = aa.assessment_id
-      GROUP BY l.lesson_id, l.title, l.content, l.xp_reward, loc.location_name
+      GROUP BY l.lesson_id, l.title, l.content, l.xp_reward, loc.location_name, l.lesson_order
       ORDER BY l.lesson_order ASC
     `);
     res.json(rows);
@@ -105,7 +103,6 @@ app.get('/api/admin/lesson-progress', async (req, res) => {
   }
 });
 
-// GET Live Telemetry for Analytics, Donut Chart, and KPI Cards
 app.get('/api/admin/analytics', async (req, res) => {
   try {
     const [[{ totalLearners }]] = await pool.query(
@@ -146,19 +143,12 @@ app.get('/api/admin/analytics', async (req, res) => {
       GROUP BY category
     `);
 
-    res.json({
-      totalLearners,
-      totalAssessments,
-      totalQuestions,
-      ageRows,
-      scoreRows
-    });
+    res.json({ totalLearners, totalAssessments, totalQuestions, ageRows, scoreRows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// GET Full Learner & Assessment Dataset for Excel (.xlsx) Export
 app.get('/api/admin/export-data', async (req, res) => {
   let learners = [];
   let lessonStats = [];
@@ -171,7 +161,7 @@ app.get('/api/admin/export-data', async (req, res) => {
         u.user_id,
         u.username,
         u.email,
-        ANY_VALUE(lp.age) AS age,
+        lp.age,
         COALESCE(ROUND(AVG(CASE WHEN a.assessment_type = 'pre_test' THEN aa.score END), 1), 0) AS pre_test_avg,
         COALESCE(ROUND(AVG(CASE WHEN a.assessment_type LIKE 'mission_%' THEN aa.score END), 1), 0) AS mission_avg,
         COALESCE(ROUND(AVG(CASE WHEN a.assessment_type = 'post_test' THEN aa.score END), 1), 0) AS post_test_avg,
@@ -182,7 +172,7 @@ app.get('/api/admin/export-data', async (req, res) => {
       LEFT JOIN assessment_attempts aa ON u.user_id = aa.user_id
       LEFT JOIN assessments a ON aa.assessment_id = a.assessment_id
       WHERE u.role = 'learner'
-      GROUP BY u.user_id, u.username, u.email
+      GROUP BY u.user_id, u.username, u.email, lp.age
       ORDER BY u.user_id ASC
     `);
     learners = rows;
@@ -194,7 +184,7 @@ app.get('/api/admin/export-data', async (req, res) => {
     const [rows] = await pool.query(`
       SELECT 
         l.lesson_id,
-        ANY_VALUE(loc.location_name) AS location_name,
+        loc.location_name,
         l.title,
         l.xp_reward,
         COALESCE(ROUND(AVG(CASE WHEN a.assessment_type = 'pre_test' THEN aa.score END), 1), 0) AS pre_avg,
@@ -205,7 +195,7 @@ app.get('/api/admin/export-data', async (req, res) => {
       LEFT JOIN locations loc ON l.location_id = loc.location_id
       LEFT JOIN assessments a ON l.lesson_id = a.lesson_id
       LEFT JOIN assessment_attempts aa ON a.assessment_id = aa.assessment_id
-      GROUP BY l.lesson_id, l.title, l.xp_reward, l.lesson_order
+      GROUP BY l.lesson_id, loc.location_name, l.title, l.xp_reward, l.lesson_order
       ORDER BY l.lesson_order ASC
     `);
     lessonStats = rows;
@@ -238,7 +228,6 @@ app.get('/api/admin/export-data', async (req, res) => {
   res.json({ learners, lessonStats, questionBank, errors });
 });
 
-// 2. POST Add Lesson
 app.post('/api/admin/lessons', async (req, res) => {
   try {
     const { location_id, title, content, xp_reward } = req.body;
@@ -255,7 +244,6 @@ app.post('/api/admin/lessons', async (req, res) => {
   }
 });
 
-// 3. PUT Edit Lesson
 app.put('/api/admin/lessons/:lessonId', async (req, res) => {
   try {
     const { lessonId } = req.params;
@@ -270,7 +258,6 @@ app.put('/api/admin/lessons/:lessonId', async (req, res) => {
   }
 });
 
-// 4. DELETE Lesson
 app.delete('/api/admin/lessons/:lessonId', async (req, res) => {
   try {
     const { lessonId } = req.params;
@@ -281,7 +268,9 @@ app.delete('/api/admin/lessons/:lessonId', async (req, res) => {
   }
 });
 
-// 5. GET Questions + Options
+// ==========================================
+// 3. ADMIN: QUESTIONS CRUD
+// ==========================================
 app.get('/api/admin/questions', async (req, res) => {
   try {
     const { lessonId, assessmentType } = req.query;
@@ -306,7 +295,6 @@ app.get('/api/admin/questions', async (req, res) => {
   }
 });
 
-// 6. POST Add Question + 4 Options
 app.post('/api/admin/questions', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -359,7 +347,6 @@ app.post('/api/admin/questions', async (req, res) => {
   }
 });
 
-// 7. PUT Edit Question + Options
 app.put('/api/admin/questions/:questionId', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -391,7 +378,6 @@ app.put('/api/admin/questions/:questionId', async (req, res) => {
   }
 });
 
-// 8. DELETE Question
 app.delete('/api/admin/questions/:questionId', async (req, res) => {
   try {
     const { questionId } = req.params;
@@ -403,10 +389,8 @@ app.delete('/api/admin/questions/:questionId', async (req, res) => {
 });
 
 // ==========================================
-// 9. ADMIN: USERS MANAGEMENT ROUTES
+// 4. ADMIN: USERS MANAGEMENT
 // ==========================================
-
-// GET All Users (Search + Role, Age Bracket & Status Filters)
 app.get('/api/admin/users', async (req, res) => {
   try {
     const { q = '', role = 'all', age_bracket = 'all', status = 'all' } = req.query;
@@ -470,7 +454,6 @@ app.get('/api/admin/users', async (req, res) => {
   }
 });
 
-// GET Single User Details + Attempt History (for Inline Modal)
 app.get('/api/admin/users/:id', async (req, res) => {
   try {
     const userId = req.params.id;
@@ -481,13 +464,6 @@ app.get('/api/admin/users/:id', async (req, res) => {
         COALESCE(u.account_status, 'active') AS status,
         u.created_at,
         lp.age,
-        CASE 
-          WHEN lp.age BETWEEN 13 AND 15 THEN '13-15'
-          WHEN lp.age BETWEEN 16 AND 18 THEN '16-18'
-          WHEN lp.age BETWEEN 19 AND 21 THEN '19-21'
-          WHEN lp.age >= 22 THEN '22+'
-          ELSE 'N/A'
-        END AS age_bracket,
         COALESCE(lp.current_level, 1) AS level,
         COALESCE(lp.total_xp, 0) AS xp
       FROM users u
@@ -520,23 +496,24 @@ app.get('/api/admin/users/:id', async (req, res) => {
   }
 });
 
-// PUT Update User Role, Status & Age Bracket
 app.put('/api/admin/users/:id', async (req, res) => {
   try {
     const userId = Number(req.params.id);
-    const { role, status, age_bracket } = req.body;
+    const { role, status, age } = req.body;
 
     await pool.query(
       `UPDATE users SET role = ?, account_status = ? WHERE user_id = ?`,
       [role, status, userId]
     );
 
-    const ageMap = { '13-15': 14, '16-18': 17, '19-21': 20, '22+': 22 };
-    if (ageMap[age_bracket]) {
-      await pool.query(
-        `UPDATE learner_profiles SET age = ? WHERE user_id = ?`,
-        [ageMap[age_bracket], userId]
-      );
+    if (age !== '' && age !== null && age !== undefined) {
+      const numericAge = Number(age);
+      if (!Number.isNaN(numericAge) && numericAge >= 10 && numericAge <= 99) {
+        await pool.query(
+          `UPDATE learner_profiles SET age = ? WHERE user_id = ?`,
+          [numericAge, userId]
+        );
+      }
     }
 
     res.json({ success: true, message: 'User updated successfully.' });
@@ -546,7 +523,6 @@ app.put('/api/admin/users/:id', async (req, res) => {
   }
 });
 
-// DELETE User (Safely clears dependent records in a transaction)
 app.delete('/api/admin/users/:id', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -578,25 +554,8 @@ app.delete('/api/admin/users/:id', async (req, res) => {
 });
 
 // ==========================================
-// 10. AUTH: LOGIN, REGISTER & LOCATIONS
+// 5. UNIFIED AUTH (LOGIN & REGISTER)
 // ==========================================
-
-// GET Valenzuela Barangays for Registration Dropdown
-app.get('/api/locations', async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      `SELECT location_id, location_name AS barangay_name, 'Valenzuela City' AS city_name
-       FROM locations
-       ORDER BY location_name ASC`
-    );
-    res.json({ success: true, locations: rows });
-  } catch (err) {
-    console.error('GET /api/locations error:', err);
-    res.status(500).json({ success: false, message: 'Failed to load locations.' });
-  }
-});
-
-// POST Unified Login (Admin -> admin.html, Learner -> player-dashboard.html)
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { identifier = '', password = '' } = req.body;
@@ -620,12 +579,11 @@ app.post('/api/auth/login', async (req, res) => {
     if (user.account_status !== 'active') {
       return res.status(403).json({
         success: false,
-        message: `Your account is currently ${user.account_status}. Contact ICTO Valenzuela.`
+        message: `Your account is currently ${user.account_status}.`
       });
     }
 
     const token = crypto.randomBytes(24).toString('hex');
-
     res.json({
       success: true,
       token,
@@ -642,7 +600,6 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// POST Learner Registration (Creates users + learner_profiles in one transaction)
 app.post('/api/auth/register', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -653,23 +610,19 @@ app.post('/api/auth/register', async (req, res) => {
       first_name = '',
       last_name = '',
       age,
-      sex = 'prefer_not_to_say',
-      location_id
+      sex = 'prefer_not_to_say'
     } = req.body;
 
     if (!username.trim() || !email.trim() || !password || !first_name.trim() || !last_name.trim() || !age) {
-      conn.release();
       return res.status(400).json({ success: false, message: 'Please fill in all required fields.' });
     }
 
     if (password.length < 6) {
-      conn.release();
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
     }
 
     const numericAge = Number(age);
     if (Number.isNaN(numericAge) || numericAge < 10 || numericAge > 99) {
-      conn.release();
       return res.status(400).json({ success: false, message: 'Please enter a valid age.' });
     }
 
@@ -678,7 +631,6 @@ app.post('/api/auth/register', async (req, res) => {
       [username.trim(), email.trim()]
     );
     if (existing.length > 0) {
-      conn.release();
       return res.status(409).json({ success: false, message: 'Username or email is already registered.' });
     }
 
@@ -693,9 +645,9 @@ app.post('/api/auth/register', async (req, res) => {
     const newUserId = userResult.insertId;
 
     await conn.query(
-      `INSERT INTO learner_profiles (user_id, first_name, last_name, age, sex, location_id, total_xp, current_level)
-       VALUES (?, ?, ?, ?, ?, ?, 0, 1)`,
-      [newUserId, first_name.trim(), last_name.trim(), numericAge, sex, location_id || null]
+      `INSERT INTO learner_profiles (user_id, first_name, last_name, age, sex, total_xp, current_level)
+       VALUES (?, ?, ?, ?, ?, 0, 1)`,
+      [newUserId, first_name.trim(), last_name.trim(), numericAge, sex]
     );
 
     await conn.commit();
@@ -721,7 +673,7 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 // ==========================================
-// 11. PLAYER DASHBOARD API ROUTE
+// 6. PLAYER DASHBOARD & ACCOUNT SETTINGS
 // ==========================================
 app.get('/api/player/dashboard', async (req, res) => {
   try {
@@ -778,225 +730,61 @@ app.get('/api/player/dashboard', async (req, res) => {
   }
 });
 
-// ==========================================
-// 12. PRIVACY-SAFE LEADERBOARD (R.A. 10173 — USERNAME/CODENAME ONLY)
-// ==========================================
-app.get('/api/leaderboard', async (req, res) => {
+app.put('/api/player/profile', async (req, res) => {
   try {
-    const lessonId = req.query.lesson_id ? Number(req.query.lesson_id) : null;
-    const limit = Math.min(Number(req.query.limit || 20), 100);
-
-    const params = [];
-    let lessonJoin = '';
-    if (lessonId) {
-      lessonJoin = 'AND a.lesson_id = ?';
-      params.push(lessonId);
+    const { user_id, first_name = '', last_name = '', age, sex = 'prefer_not_to_say' } = req.body;
+    if (!user_id || !first_name.trim() || !last_name.trim() || !age) {
+      return res.status(400).json({ success: false, message: 'All profile fields are required.' });
     }
-    params.push(limit);
 
-    const [rows] = await pool.query(`
-      SELECT
-        u.user_id,
-        u.username AS codename,
-        COALESCE(lp.current_level, 1) AS level,
-        COALESCE(lp.total_xp, 0) AS total_xp,
-        COALESCE(ROUND(AVG(aa.score), 1), 0) AS avg_score,
-        ROUND(
-          CASE WHEN COALESCE(lp.social_eng_total, 0) > 0
-               THEN (lp.social_eng_correct / lp.social_eng_total) * 100
-               ELSE 0 END, 1
-        ) AS social_eng_accuracy,
-        COUNT(DISTINCT ur.reward_id) AS badges_count
-      FROM users u
-      LEFT JOIN learner_profiles lp ON u.user_id = lp.user_id
-      LEFT JOIN assessment_attempts aa ON u.user_id = aa.user_id
-      LEFT JOIN assessments a ON aa.assessment_id = a.assessment_id ${lessonJoin}
-      LEFT JOIN user_rewards ur ON u.user_id = ur.user_id
-      WHERE u.role = 'learner' AND COALESCE(u.account_status, 'active') = 'active'
-      GROUP BY u.user_id, u.username, lp.current_level, lp.total_xp, lp.social_eng_correct, lp.social_eng_total
-      ORDER BY total_xp DESC, avg_score DESC
-      LIMIT ?
-    `, params);
-
-    const ranked = rows.map((r, i) => ({ rank: i + 1, ...r }));
-    res.json({ success: true, scope: lessonId ? `lesson_${lessonId}` : 'global', leaderboard: ranked });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ==========================================
-// 13. ADMIN: QUIZ ITEM ANALYSIS (NON-GRAPHIC TABLE)
-// ==========================================
-app.get('/api/admin/item-analysis', async (req, res) => {
-  try {
-    const [rows] = await pool.query(`
-      SELECT
-        q.question_id,
-        l.title AS lesson_title,
-        a.assessment_type,
-        q.question_text,
-        SUM(CASE WHEN la.is_correct = 1 THEN 1 ELSE 0 END) AS correct_count,
-        SUM(CASE WHEN la.is_correct = 0 THEN 1 ELSE 0 END) AS incorrect_count,
-        COUNT(la.learner_answer_id) AS total_responses
-      FROM questions q
-      JOIN assessments a ON q.assessment_id = a.assessment_id
-      JOIN lessons l ON a.lesson_id = l.lesson_id
-      LEFT JOIN learner_answers la ON q.question_id = la.question_id
-      GROUP BY q.question_id, l.title, a.assessment_type, q.question_text
-      ORDER BY incorrect_count DESC, q.question_id ASC
-      LIMIT 50
-    `);
-
-    const items = rows.map(r => {
-      const total = Number(r.total_responses || 0);
-      const missRate = total > 0 ? (Number(r.incorrect_count) / total) * 100 : 0;
-      return {
-        ...r,
-        difficulty_flag: total === 0 ? 'UNANSWERED' : missRate >= 40 ? 'NEEDS REVIEW' : 'ON TRACK'
-      };
-    });
-
-    res.json({ success: true, items });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ==========================================
-// 14. ADMIN: SOCIAL ENGINEERING NPC SCENARIOS CRUD
-// ==========================================
-app.get('/api/admin/npcs', async (req, res) => {
-  try {
-    const [rows] = await pool.query(`
-      SELECT n.*, l.title AS lesson_title
-      FROM npc_scenarios n
-      JOIN lessons l ON n.lesson_id = l.lesson_id
-      ORDER BY n.lesson_id ASC, n.scenario_id ASC
-    `);
-    res.json({ success: true, npcs: rows });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-app.post('/api/admin/npcs', async (req, res) => {
-  try {
-    const { lesson_id, npc_name, is_impostor, tactic_type, dialogue_prompt, red_flags_json, expected_action, breach_debrief, xp_reward } = req.body;
-    const [result] = await pool.query(
-      `INSERT INTO npc_scenarios (lesson_id, npc_name, is_impostor, tactic_type, dialogue_prompt, red_flags_json, expected_action, breach_debrief, xp_reward)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [lesson_id || 1, npc_name, is_impostor ? 1 : 0, tactic_type || 'none', dialogue_prompt, JSON.stringify(red_flags_json || []), expected_action || 'report_block', breach_debrief || '', xp_reward || 50]
-    );
-    res.status(201).json({ success: true, scenario_id: result.insertId });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-app.delete('/api/admin/npcs/:id', async (req, res) => {
-  try {
-    await pool.query(`DELETE FROM npc_scenarios WHERE scenario_id = ?`, [req.params.id]);
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ==========================================
-// 15. PLAYER REWARDS & SOCIAL ENGINEERING DECISION (UNITY + WEB)
-// ==========================================
-app.get('/api/player/rewards', async (req, res) => {
-  try {
-    const userId = Number(req.query.user_id);
-    if (!userId) return res.status(400).json({ success: false, message: 'user_id required' });
-
-    const [rewards] = await pool.query(`
-      SELECT
-        r.reward_id, r.reward_code, r.reward_name, r.reward_type, r.unlock_rule,
-        CASE WHEN ur.user_reward_id IS NOT NULL THEN 1 ELSE 0 END AS unlocked,
-        COALESCE(ur.is_equipped, 0) AS is_equipped,
-        ur.unlocked_at
-      FROM rewards r
-      LEFT JOIN user_rewards ur ON r.reward_id = ur.reward_id AND ur.user_id = ?
-      ORDER BY r.reward_id ASC
-    `, [userId]);
-
-    res.json({ success: true, rewards });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-app.post('/api/player/rewards/equip', async (req, res) => {
-  try {
-    const { user_id, reward_id } = req.body;
-    const [[target]] = await pool.query(
-      `SELECT r.reward_type FROM user_rewards ur JOIN rewards r ON ur.reward_id = r.reward_id
-       WHERE ur.user_id = ? AND ur.reward_id = ?`,
-      [user_id, reward_id]
-    );
-    if (!target) return res.status(403).json({ success: false, message: 'Reward not unlocked yet.' });
+    const numericAge = Number(age);
+    if (Number.isNaN(numericAge) || numericAge < 10 || numericAge > 99) {
+      return res.status(400).json({ success: false, message: 'Enter a valid age (10–99).' });
+    }
 
     await pool.query(
-      `UPDATE user_rewards ur JOIN rewards r ON ur.reward_id = r.reward_id
-       SET ur.is_equipped = 0 WHERE ur.user_id = ? AND r.reward_type = ?`,
-      [user_id, target.reward_type]
+      `UPDATE learner_profiles SET first_name = ?, last_name = ?, age = ?, sex = ? WHERE user_id = ?`,
+      [first_name.trim(), last_name.trim(), numericAge, sex, user_id]
     );
-    await pool.query(
-      `UPDATE user_rewards SET is_equipped = 1 WHERE user_id = ? AND reward_id = ?`,
-      [user_id, reward_id]
-    );
-    res.json({ success: true, equipped: true });
+
+    res.json({ success: true, message: 'Profile updated.' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('PUT /api/player/profile error:', err);
+    res.status(500).json({ success: false, message: 'Failed to update profile.' });
   }
 });
 
-app.post('/api/social-eng/decision', async (req, res) => {
+app.put('/api/player/password', async (req, res) => {
   try {
-    const { user_id, scenario_id, used_cyber_scanner = 0, chosen_action } = req.body;
-    const [[scenario]] = await pool.query(
-      `SELECT scenario_id, expected_action, breach_debrief, xp_reward, tactic_type
-       FROM npc_scenarios WHERE scenario_id = ?`,
-      [scenario_id]
+    const { user_id, current_password = '', new_password = '' } = req.body;
+    if (!user_id || !current_password || !new_password) {
+      return res.status(400).json({ success: false, message: 'All password fields are required.' });
+    }
+    if (new_password.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+    }
+
+    const [[user]] = await pool.query(
+      `SELECT password_hash FROM users WHERE user_id = ? LIMIT 1`,
+      [user_id]
     );
-    if (!scenario) return res.status(404).json({ success: false, message: 'Scenario not found.' });
+    if (!user || !verifyPassword(current_password, user.password_hash)) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+    }
 
-    const isCorrect = chosen_action === scenario.expected_action ? 1 : 0;
-    const xpAwarded = isCorrect ? Number(scenario.xp_reward) + (used_cyber_scanner ? 15 : 0) : 0;
+    const newHash = hashPassword(new_password);
+    await pool.query(`UPDATE users SET password_hash = ? WHERE user_id = ?`, [newHash, user_id]);
 
-    await pool.query(
-      `INSERT INTO social_eng_logs (user_id, scenario_id, used_cyber_scanner, chosen_action, is_correct)
-       VALUES (?, ?, ?, ?, ?)`,
-      [user_id, scenario_id, used_cyber_scanner ? 1 : 0, chosen_action, isCorrect]
-    );
-
-    await pool.query(
-      `UPDATE learner_profiles
-       SET total_xp = total_xp + ?,
-           social_eng_correct = social_eng_correct + ?,
-           social_eng_total = social_eng_total + 1,
-           current_level = FLOOR((total_xp + ?) / 500) + 1
-       WHERE user_id = ?`,
-      [xpAwarded, isCorrect, xpAwarded, user_id]
-    );
-
-    res.json({
-      success: true,
-      is_correct: Boolean(isCorrect),
-      xp_awarded: xpAwarded,
-      tactic_type: scenario.tactic_type,
-      feedback: isCorrect ? 'Threat neutralized! Bonus XP awarded.' : scenario.breach_debrief
-    });
+    res.json({ success: true, message: 'Password updated successfully.' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('PUT /api/player/password error:', err);
+    res.status(500).json({ success: false, message: 'Failed to update password.' });
   }
 });
 
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 4000;
-  app.listen(PORT, () => console.log(`Local Admin API running on http://localhost:${PORT}`));
+  app.listen(PORT, () => console.log(`Local API running on http://localhost:${PORT}`));
 }
 
 module.exports = app;
