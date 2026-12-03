@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WEBRPG! // Account Center</title>
+  <title>WEBRPG! // Account</title>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/player-dashboard.css?v=1" />
+  <link rel="stylesheet" href="css/player-dashboard.css?v=2" />
 </head>
 <body>
 
@@ -24,14 +24,16 @@
 
   <div id="mobile-nav-dropdown" class="mobile-nav-dropdown">
     <button type="button" class="mobile-nav-trigger" onclick="togglePlayerNavDropdown()">
-      <span id="mobile-nav-label">Account Overview</span>
+      <span id="mobile-nav-label">Overview</span>
       <span class="mobile-nav-chevron">⌄</span>
     </button>
     <div class="mobile-nav-list">
-      <button type="button" class="mobile-nav-opt active" data-pane="overview" onclick="switchPane('overview')">Account Overview</button>
-      <button type="button" class="mobile-nav-opt" data-pane="personal" onclick="switchPane('personal')">Personal Information</button>
-      <button type="button" class="mobile-nav-opt" data-pane="security" onclick="switchPane('security')">Password and Security</button>
-      <button type="button" class="mobile-nav-opt" data-pane="progress" onclick="switchPane('progress')">Modules &amp; Progress</button>
+      <button type="button" class="mobile-nav-opt active" data-pane="overview" onclick="switchPane('overview')">Overview</button>
+      <button type="button" class="mobile-nav-opt" data-pane="personal" onclick="switchPane('personal')">Profile</button>
+      <button type="button" class="mobile-nav-opt" data-pane="security" onclick="switchPane('security')">Security</button>
+      <button type="button" class="mobile-nav-opt" data-pane="progress" onclick="switchPane('progress')">Progress</button>
+      <button type="button" class="mobile-nav-opt" data-pane="rewards" onclick="switchPane('rewards')">Rewards</button>
+      <button type="button" class="mobile-nav-opt" data-pane="leaderboard" onclick="switchPane('leaderboard')">Leaderboard</button>
     </div>
   </div>
 
@@ -42,14 +44,14 @@
     </div>
     <div class="drawer-body">
       <div id="drawer-email" class="drawer-email">—</div>
-      <button type="button" class="drawer-action" onclick="logoutPlayer()">⏻ Log Out</button>
+      <button type="button" class="drawer-action" onclick="logoutPlayer()">⏻ Sign Out</button>
       <hr class="drawer-divider" />
     </div>
   </div>
 
   <main class="shell">
     <div class="page-header">
-      <h1>ACCOUNT CENTER</h1>
+      <h1>ACCOUNT</h1>
       <div class="id-badge">
         <span id="player-id-label">ID: —</span>
         <button type="button" class="copy-btn" onclick="copyUserId(this)">COPY</button>
@@ -59,37 +61,44 @@
     <div class="layout">
       <aside class="sidebar">
         <button type="button" class="side-item active" data-pane="overview" onclick="switchPane('overview')">
-          <span class="side-dot"></span> Account Overview
+          <span class="side-dot"></span> Overview
         </button>
         <button type="button" class="side-item" data-pane="personal" onclick="switchPane('personal')">
-          <span class="side-dot"></span> Personal Information
+          <span class="side-dot"></span> Profile
         </button>
         <button type="button" class="side-item" data-pane="security" onclick="switchPane('security')">
-          <span class="side-dot"></span> Password and Security
+          <span class="side-dot"></span> Security
         </button>
         <button type="button" class="side-item" data-pane="progress" onclick="switchPane('progress')">
-          <span class="side-dot"></span> Modules &amp; Progress
+          <span class="side-dot"></span> Progress
+        </button>
+        <button type="button" class="side-item" data-pane="rewards" onclick="switchPane('rewards')">
+          <span class="side-dot"></span> Rewards
+        </button>
+        <button type="button" class="side-item" data-pane="leaderboard" onclick="switchPane('leaderboard')">
+          <span class="side-dot"></span> Leaderboard
         </button>
       </aside>
 
       <div>
+        <!-- OVERVIEW -->
         <section id="pane-overview" class="content-pane active">
           <div class="ac-card">
             <div class="ac-card-head">
-              <h2>PERSONAL INFORMATION</h2>
-              <button type="button" class="manage-link" onclick="switchPane('personal')">MANAGE →</button>
+              <h2>PROFILE</h2>
+              <button type="button" class="manage-link" onclick="switchPane('personal')">EDIT →</button>
             </div>
             <div class="kv-list">
               <div class="kv-row">
-                <span class="kv-label">Username</span>
+                <span class="kv-label">Codename</span>
                 <span id="ov-username" class="kv-value">—</span>
               </div>
               <div class="kv-row">
-                <span class="kv-label">Email Address</span>
+                <span class="kv-label">Email</span>
                 <span id="ov-email" class="kv-value">—</span>
               </div>
               <div class="kv-row">
-                <span class="kv-label">Full Name</span>
+                <span class="kv-label">Name</span>
                 <span id="ov-fullname" class="kv-value">—</span>
               </div>
               <div class="kv-row">
@@ -105,25 +114,8 @@
 
           <div class="ac-card">
             <div class="ac-card-head">
-              <h2>PASSWORD AND SECURITY</h2>
-              <button type="button" class="manage-link" onclick="switchPane('security')">MANAGE →</button>
-            </div>
-            <div class="kv-list">
-              <div class="kv-row">
-                <span class="kv-label">Password</span>
-                <span class="kv-value">••••••••</span>
-              </div>
-              <div class="kv-row">
-                <span class="kv-label">Account Role</span>
-                <span class="kv-value kv-role">LEARNER</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="ac-card">
-            <div class="ac-card-head">
-              <h2>GAME PROGRESS</h2>
-              <button type="button" class="manage-link" onclick="switchPane('progress')">VIEW ALL →</button>
+              <h2>STATS</h2>
+              <button type="button" class="manage-link" onclick="switchPane('progress')">DETAILS →</button>
             </div>
             <div class="stats-strip">
               <div class="stat-tile">
@@ -132,15 +124,19 @@
               </div>
               <div class="stat-tile">
                 <strong id="st-xp">—</strong>
-                <span>TOTAL XP</span>
+                <span>XP</span>
               </div>
               <div class="stat-tile">
                 <strong id="st-avg">—</strong>
-                <span>AVG SCORE</span>
+                <span>AVG</span>
               </div>
               <div class="stat-tile">
                 <strong id="st-cleared">—</strong>
                 <span>CLEARED</span>
+              </div>
+              <div class="stat-tile">
+                <strong id="st-scanner">—</strong>
+                <span>SCANNER</span>
               </div>
             </div>
             <div class="xp-meta">
@@ -149,24 +145,40 @@
             </div>
             <div class="xp-track"><div id="st-xp-bar" class="xp-fill"></div></div>
           </div>
+
+          <div class="ac-card">
+            <div class="ac-card-head">
+              <h2>SECURITY</h2>
+              <button type="button" class="manage-link" onclick="switchPane('security')">CHANGE →</button>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row">
+                <span class="kv-label">Password</span>
+                <span class="kv-value">••••••••</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-label">Role</span>
+                <span class="kv-value kv-role">LEARNER</span>
+              </div>
+            </div>
+          </div>
         </section>
 
+        <!-- PROFILE -->
         <section id="pane-personal" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
-              <h2>PERSONAL INFORMATION</h2>
+              <h2>PROFILE</h2>
             </div>
-
-            <div id="profile-msg" class="status-banner"></div>
 
             <form onsubmit="saveProfile(event)">
               <div class="form-grid">
                 <div>
-                  <label class="cp-label">USERNAME</label>
+                  <label class="cp-label">CODENAME</label>
                   <input type="text" id="set-username" class="cp-input" disabled />
                 </div>
                 <div>
-                  <label class="cp-label">EMAIL ADDRESS</label>
+                  <label class="cp-label">EMAIL</label>
                   <input type="email" id="set-email" class="cp-input" disabled />
                 </div>
               </div>
@@ -197,46 +209,46 @@
                 </div>
               </div>
 
-              <button type="submit" class="btn-primary">SAVE CHANGES</button>
+              <button type="submit" class="btn-primary">SAVE</button>
             </form>
           </div>
         </section>
 
+        <!-- SECURITY -->
         <section id="pane-security" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
-              <h2>CHANGE PASSWORD</h2>
+              <h2>PASSWORD</h2>
             </div>
-
-            <div id="password-msg" class="status-banner"></div>
 
             <form id="password-form" class="password-form" onsubmit="savePassword(event)">
               <label class="cp-label">CURRENT PASSWORD</label>
               <input type="password" id="set-cur-pass" class="cp-input" required />
 
               <label class="cp-label">NEW PASSWORD</label>
-              <input type="password" id="set-new-pass" class="cp-input" minlength="6" placeholder="Min. 6 characters" required />
+              <input type="password" id="set-new-pass" class="cp-input" minlength="6" required />
 
-              <label class="cp-label">CONFIRM NEW PASSWORD</label>
+              <label class="cp-label">CONFIRM PASSWORD</label>
               <input type="password" id="set-confirm-pass" class="cp-input" minlength="6" required />
 
-              <button type="submit" class="btn-primary">UPDATE PASSWORD</button>
+              <button type="submit" class="btn-primary">UPDATE</button>
             </form>
           </div>
         </section>
 
+        <!-- PROGRESS -->
         <section id="pane-progress" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
               <h2>MODULES</h2>
-              <span class="head-meta">PASSING: 75%</span>
+              <span class="head-meta">PASS: 75%</span>
             </div>
             <div id="modules-container" class="modules-grid"></div>
           </div>
 
           <div class="ac-card">
             <div class="ac-card-head">
-              <h2>RECENT ATTEMPTS</h2>
+              <h2>ATTEMPTS</h2>
             </div>
             <div class="table-wrap">
               <table class="cp-table">
@@ -254,214 +266,63 @@
             </div>
           </div>
         </section>
+
+        <!-- REWARDS -->
+        <section id="pane-rewards" class="content-pane">
+          <div class="ac-card">
+            <div class="ac-card-head">
+              <h2>REWARDS</h2>
+              <div class="card-controls">
+                <select id="player-reward-filter" class="cp-select" onchange="renderPlayerRewards()">
+                  <option value="all">All</option>
+                  <option value="badge">Badges</option>
+                  <option value="title">Titles</option>
+                  <option value="cosmetic">Cosmetics</option>
+                  <option value="keycard">Keycards</option>
+                </select>
+              </div>
+            </div>
+            <div id="player-rewards-grid" class="rewards-grid"></div>
+          </div>
+        </section>
+
+        <!-- LEADERBOARD -->
+        <section id="pane-leaderboard" class="content-pane">
+          <div class="ac-card">
+            <div class="ac-card-head">
+              <h2>LEADERBOARD</h2>
+              <div class="card-controls">
+                <select id="player-lb-scope" class="cp-select" onchange="loadPlayerLeaderboard()">
+                  <option value="">Global</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="cp-table">
+                <thead>
+                  <tr>
+                    <th>RANK</th>
+                    <th>CODENAME</th>
+                    <th>LEVEL</th>
+                    <th>XP</th>
+                    <th>AVG</th>
+                    <th>SCANNER</th>
+                    <th>BADGES</th>
+                  </tr>
+                </thead>
+                <tbody id="player-leaderboard-body">
+                  <tr><td colspan="7" style="text-align:center; color:var(--muted);">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </main>
 
-  <script>
-    const userId = localStorage.getItem('user_id');
-    const token = localStorage.getItem('token') || localStorage.getItem('webrpg_token');
-    const role = localStorage.getItem('role');
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-    if (!userId || !token) {
-      window.location.replace('login.html');
-    } else if (role === 'admin') {
-      window.location.replace('admin.html');
-    } else {
-      document.body.style.visibility = 'visible';
-    }
-
-    const paneLabels = {
-      overview: 'Account Overview',
-      personal: 'Personal Information',
-      security: 'Password and Security',
-      progress: 'Modules & Progress'
-    };
-
-    function switchPane(paneName) {
-      document.querySelectorAll('.content-pane').forEach(p => p.classList.remove('active'));
-      document.getElementById(`pane-${paneName}`)?.classList.add('active');
-
-      document.querySelectorAll('.side-item, .mobile-nav-opt').forEach(b => {
-        b.classList.toggle('active', b.dataset.pane === paneName);
-      });
-
-      const labelEl = document.getElementById('mobile-nav-label');
-      if (labelEl) labelEl.textContent = paneLabels[paneName] || 'Account Overview';
-      document.getElementById('mobile-nav-dropdown')?.classList.remove('open');
-    }
-
-    function togglePlayerNavDropdown() {
-      document.getElementById('mobile-nav-dropdown')?.classList.toggle('open');
-    }
-
-    function togglePlayerDrawer() {
-      const drawer = document.getElementById('player-mobile-drawer');
-      drawer?.classList.toggle('open');
-      document.body.style.overflow = drawer?.classList.contains('open') ? 'hidden' : '';
-    }
-
-    function copyUserId(btn) {
-      navigator.clipboard?.writeText(String(userId));
-      btn.textContent = 'COPIED';
-      setTimeout(() => (btn.textContent = 'COPY'), 1400);
-    }
-
-    function showBanner(id, text, isOk = false) {
-      const el = document.getElementById(id);
-      el.textContent = text;
-      el.className = `status-banner ${isOk ? 'ok' : 'err'}`;
-    }
-
-    function formatSex(val) {
-      const normalized = String(val || '').toLowerCase();
-      if (normalized === 'male') return 'Male';
-      if (normalized === 'female') return 'Female';
-      return 'Prefer not to say';
-    }
-
-    async function loadPlayerDashboard() {
-      if (!userId || !token) return;
-
-      try {
-        const res = await fetch(`/api/player/dashboard?user_id=${encodeURIComponent(userId)}`, {
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
-        });
-
-        if (res.status === 401 || res.status === 403) return logoutPlayer();
-
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.message || 'Unable to load account.');
-
-        const { user, profile, modules, attempts } = data;
-        const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || '—';
-
-        document.getElementById('top-email').textContent = user.email;
-        document.getElementById('drawer-email').textContent = user.email;
-        document.getElementById('player-id-label').textContent = `ID: ${user.user_id}`;
-        document.getElementById('ov-username').textContent = user.username;
-        document.getElementById('ov-email').textContent = user.email;
-        document.getElementById('ov-fullname').textContent = fullName;
-        document.getElementById('ov-age').textContent = profile?.age ? `${profile.age}` : '—';
-        document.getElementById('ov-sex').textContent = formatSex(profile?.sex);
-
-        document.getElementById('set-username').value = user.username || '';
-        document.getElementById('set-email').value = user.email || '';
-        document.getElementById('set-first').value = profile?.first_name || '';
-        document.getElementById('set-last').value = profile?.last_name || '';
-        document.getElementById('set-age').value = profile?.age || '';
-        const normalizedSex = String(profile?.sex || 'prefer_not_to_say').toLowerCase();
-        document.getElementById('set-sex').value =
-          ['male', 'female', 'prefer_not_to_say'].includes(normalizedSex) ? normalizedSex : 'prefer_not_to_say';
-
-        const xp = profile?.total_xp ?? 0;
-        const levelXp = xp % 500;
-        document.getElementById('st-level').textContent = String(profile?.current_level ?? 1).padStart(2, '0');
-        document.getElementById('st-xp').textContent = `${xp} XP`;
-        document.getElementById('st-xp-next').textContent = `${levelXp} / 500 XP`;
-        document.getElementById('st-xp-bar').style.width = `${Math.min(100, (levelXp / 500) * 100)}%`;
-
-        const avgScore = attempts.length
-          ? `${(attempts.reduce((acc, a) => acc + Number(a.score), 0) / attempts.length).toFixed(0)}%`
-          : '—';
-        document.getElementById('st-avg').textContent = avgScore;
-
-        let clearedCount = 0;
-        document.getElementById('modules-container').innerHTML = modules.length
-          ? modules.map(m => {
-              const hasScore = m.best_score !== null && m.best_score !== undefined;
-              const passed = hasScore && Number(m.best_score) >= 75;
-              if (passed) clearedCount++;
-              return `
-                <div class="module-card ${passed ? 'cleared' : ''}">
-                  <div class="module-top">
-                    <span class="module-status">${passed ? 'CLEARED' : hasScore ? 'IN PROGRESS' : 'NOT STARTED'}</span>
-                    <span class="module-score">${hasScore ? `${m.best_score}%` : '—'}</span>
-                  </div>
-                  <h4>${m.title}</h4>
-                </div>
-              `;
-            }).join('')
-          : `<div class="module-card"><h4>No modules available.</h4></div>`;
-
-        document.getElementById('st-cleared').textContent = `${clearedCount}/${modules.length || 5}`;
-
-        document.getElementById('attempts-table-body').innerHTML = attempts.length
-          ? attempts.map(a => {
-              const passed = Number(a.score) >= 75;
-              return `
-                <tr>
-                  <td data-label="ASSESSMENT">${a.assessment_title}</td>
-                  <td data-label="TYPE" style="color:var(--muted); font-size:0.85rem;">${a.assessment_type.replace('_', ' ').toUpperCase()}</td>
-                  <td data-label="SCORE"><strong>${a.score}%</strong></td>
-                  <td data-label="STATUS"><span class="${passed ? 'pill-pass' : 'pill-fail'}">${passed ? 'PASSED' : 'FAILED'}</span></td>
-                  <td data-label="DATE" style="color:var(--muted);">${new Date(a.attempted_at).toLocaleDateString()}</td>
-                </tr>
-              `;
-            }).join('')
-          : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No attempts yet.</td></tr>`;
-
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    async function saveProfile(e) {
-      e.preventDefault();
-      try {
-        const res = await fetch('/api/player/profile', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({
-            user_id: userId,
-            first_name: document.getElementById('set-first').value.trim(),
-            last_name: document.getElementById('set-last').value.trim(),
-            age: document.getElementById('set-age').value,
-            sex: document.getElementById('set-sex').value
-          })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) return showBanner('profile-msg', data.message || 'Update failed.');
-        showBanner('profile-msg', 'Personal information updated.', true);
-        loadPlayerDashboard();
-      } catch {
-        showBanner('profile-msg', 'Network error.');
-      }
-    }
-
-    async function savePassword(e) {
-      e.preventDefault();
-      const current_password = document.getElementById('set-cur-pass').value;
-      const new_password = document.getElementById('set-new-pass').value;
-      const confirm = document.getElementById('set-confirm-pass').value;
-
-      if (new_password !== confirm) return showBanner('password-msg', 'New passwords do not match.');
-
-      try {
-        const res = await fetch('/api/player/password', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ user_id: userId, current_password, new_password })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) return showBanner('password-msg', data.message || 'Password update failed.');
-        document.getElementById('password-form').reset();
-        showBanner('password-msg', 'Password updated successfully.', true);
-      } catch {
-        showBanner('password-msg', 'Network error.');
-      }
-    }
-
-    function logoutPlayer() {
-      localStorage.removeItem('user_id');
-      localStorage.removeItem('token');
-      localStorage.removeItem('webrpg_token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('username');
-      window.location.replace('login.html');
-    }
-
-    window.addEventListener('DOMContentLoaded', loadPlayerDashboard);
-  </script>
+  <script src="js/player-dashboard.js?v=1"></script>
 </body>
 </html>

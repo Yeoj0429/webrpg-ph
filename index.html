@@ -20,6 +20,7 @@
       <a href="#hero" class="cp-nav-link active" data-section="hero" onclick="setActiveLink(this)">HOME</a>
       <a href="#features" class="cp-nav-link" data-section="features" onclick="setActiveLink(this)">FEATURES</a>
       <a href="#pillars" class="cp-nav-link" data-section="pillars" onclick="setActiveLink(this)">TOPICS</a>
+      <a href="#leaderboard" class="cp-nav-link" data-section="leaderboard" onclick="setActiveLink(this)">LEADERBOARD</a>
       <a href="#specs" class="cp-nav-link" data-section="specs" onclick="setActiveLink(this)">SPECS</a>
       <a href="login.html" id="nav-auth-link" class="cp-nav-link" style="color: var(--pal-cyan-light);">LOGIN</a>
       <a href="#download" class="cp-nav-cta" onclick="openDownloadModal()">DOWNLOAD</a>
@@ -199,6 +200,34 @@
     </div>
 
     <div class="cp-brackets bottom-b"><span></span><span></span></div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section id="leaderboard" class="cp-leaderboard-section">
+    <div class="cp-lb-inner">
+      <div class="cp-lb-head">
+        <h2>TOP RUNNERS</h2>
+        <span class="lb-badge">R.A. 10173 • CODENAMES ONLY</span>
+      </div>
+      <div class="lb-panel">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>RANK</th>
+              <th>CODENAME</th>
+              <th>LEVEL</th>
+              <th>XP</th>
+              <th>AVG</th>
+              <th>SCANNER</th>
+              <th>BADGES</th>
+            </tr>
+          </thead>
+          <tbody id="landing-leaderboard-body">
+            <tr><td colspan="7" style="text-align:center; color:#8E9CC4;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <!-- SECTION 4: DOWNLOAD & SPECS -->
