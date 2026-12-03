@@ -181,14 +181,32 @@ body {
 .cp-brackets.top-b span:first-child, .cp-brackets.bottom-b span:first-child { border-right: 2px solid var(--pal-navy-dark); }
 .cp-brackets.bottom-b { border-bottom: 2px solid var(--pal-navy-dark); border-left: 2px solid var(--pal-navy-dark); border-right: 2px solid var(--pal-navy-dark); margin-top: 16px; }
 
-.cp-posters-grid { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--pal-navy-dark); border: 5px solid var(--pal-navy-dark); gap: 5px; }
+/* Change from repeat(4, 1fr) to repeat(5, 1fr) */
+.cp-posters-grid {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--pal-navy-dark);
+  border: 5px solid var(--pal-navy-dark);
+  gap: 5px;
+}
+
+/* Slightly scale heading so long words like CYBERSECURITY fit cleanly in 5 columns */
+.poster-top h3 {
+  font-family: 'Teko', sans-serif;
+  font-size: clamp(1.75rem, 2.4vw, 2.15rem);
+  line-height: 0.95;
+  color: #fff;
+  margin-top: 4px;
+}
 .cp-poster { min-height: clamp(380px, 50vh, 450px); padding: clamp(20px, 3vh, 28px) clamp(16px, 2vw, 22px); display: flex; flex-direction: column; justify-content: space-between; color: var(--pal-white-soft); }
 .cp-poster.p-1 { background: linear-gradient(180deg, #1B2654 0%, #2696E8 50%, #080B1A 100%); }
 .cp-poster.p-2 { background: linear-gradient(180deg, #26357A 0%, #4864E6 50%, #080B1A 100%); }
 .cp-poster.p-3 { background: linear-gradient(180deg, #432B6E 0%, #8B4DF2 50%, #080B1A 100%); }
 .cp-poster.p-4 { background: linear-gradient(180deg, #5A287A 0%, #C84BF2 50%, #080B1A 100%); }
+.cp-poster.p-5 { background: linear-gradient(180deg, #7A285A 0%, #F24BC8 50%, #080B1A 100%); }
 .poster-badge { font-size: clamp(0.65rem, 1vw, 0.72rem); font-weight: 700; letter-spacing: 2px; color: var(--pal-cyan-light); }
-.poster-top h3 { font-family: 'Teko', sans-serif; font-size: clamp(2rem, 3.5vw, 2.3rem); line-height: 0.95; color: #fff; margin-top: 4px; }
 .poster-bottom p { font-size: clamp(0.85rem, 1.2vw, 0.94rem); line-height: 1.4; margin-bottom: 16px; }
 
 /* DOWNLOAD & SPECS */
@@ -222,6 +240,37 @@ body {
 .modal-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 16px; }
 .modal-actions .cp-btn-cyan, .modal-actions .cp-btn-magenta { min-width: 0; width: 100%; padding: 10px 14px; }
 .modal-actions .cp-btn-cyan::before { display: none; }
+.cp-poster,
+.matrix-card {
+  transition: box-shadow 0.22s ease, filter 0.22s ease, border-color 0.22s ease;
+}
+
+.cp-poster:hover {
+  filter: brightness(1.1);
+  box-shadow: inset 0 0 24px rgba(140, 238, 246, 0.25);
+  z-index: 2;
+}
+
+.matrix-card:hover {
+  border-color: var(--pal-cyan-bright);
+  box-shadow: 0 0 18px rgba(74, 216, 240, 0.2);
+}
+
+.cp-btn-cyan:hover {
+  background: var(--pal-cyan-bright);
+  color: var(--pal-navy-dark);
+  box-shadow: 0 0 14px rgba(74, 216, 240, 0.6);
+}
+
+.cp-nav-cta {
+  transition: filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cp-btn-magenta:hover,
+.cp-nav-cta:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 0 16px rgba(200, 75, 242, 0.65);
+}
 
 /* ==========================================================
    ROBUST RESPONSIVE MEDIA QUERIES (MOBILE, TABLET, DESKTOP)
@@ -259,3 +308,4 @@ body {
   .cp-hero-title { font-size: 2.6rem; }
   .cp-btn-dark, .cp-btn-cyan, .cp-btn-magenta { min-width: 100%; }
 }
+

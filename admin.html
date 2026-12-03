@@ -5,256 +5,1069 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WEBRPG! // Admin Console</title>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    :root {
+      --cyan-light: #8CEEF6;
+      --cyan: #4AD8F0;
+      --blue: #2696E8;
+      --navy-void: #080B1A;
+      --navy-panel: #101630;
+      --navy-card: #151D40;
+      --purple: #8B4DF2;
+      --magenta: #C84BF2;
+      --green: #3EF2A8;
+      --red: #FF2A6D;
+      --text: #EDE9F7;
+      --muted: #8E9CC4;
+      --border: rgba(74, 216, 240, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @keyframes cpCardReveal {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes cpModalPop {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    body {
+      background-color: var(--navy-void);
+      background-image:
+        radial-gradient(rgba(74, 216, 240, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 85% 10%, rgba(200, 75, 242, 0.14), transparent 35%),
+        radial-gradient(circle at 10% 90%, rgba(74, 216, 240, 0.12), transparent 40%);
+      background-size: 24px 24px, 100% 100%, 100% 100%;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(8, 11, 26, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--navy-void);
+      background: var(--cyan-light);
+      padding: 4px 12px;
+      letter-spacing: 2px;
+      text-decoration: none;
+      text-shadow: 2px 2px 0px var(--magenta);
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    }
+    .brand-logo span { color: var(--purple); }
+
+    .topbar-right-wrap { display: flex; align-items: center; gap: 14px; }
+
+    .admin-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      color: var(--cyan-light);
+      background: var(--navy-panel);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      display: inline-block;
+    }
+
+    .btn-signout {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 42, 109, 0.55);
+      background: rgba(255, 42, 109, 0.1);
+      color: #ff85a9;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-signout:hover { background: var(--red); color: #fff; }
+
+    .shell { max-width: 1240px; margin: 0 auto; padding: 32px 24px 56px; }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+    .page-header h1 { font-family: 'Orbitron', sans-serif; font-size: 1.6rem; letter-spacing: 1.5px; color: #fff; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .layout { display: grid; grid-template-columns: 230px 1fr; gap: 28px; align-items: start; }
+    .layout > main { min-width: 0; }
+
+    .sidebar { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 84px; }
+
+    .side-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: 0.2s;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    }
+    .side-link:hover { color: var(--text); background: rgba(74, 216, 240, 0.06); }
+    .side-link.active {
+      color: var(--cyan-light);
+      background: rgba(74, 216, 240, 0.14);
+      border-color: rgba(74, 216, 240, 0.35);
+    }
+
+    .side-dot { width: 8px; height: 8px; background: var(--muted); transform: rotate(45deg); flex-shrink: 0; }
+    .side-link.active .side-dot { background: var(--cyan-light); box-shadow: 0 0 8px var(--cyan); }
+
+    .view-window { display: none; flex-direction: column; gap: 22px; min-width: 0; }
+    .view-window.active { display: flex; }
+
+    .cp-panel {
+      background: rgba(16, 22, 48, 0.9);
+      border: 1px solid var(--border);
+      padding: 24px 26px;
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+      min-width: 0;
+      animation: cpCardReveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .cp-panel:hover {
+      border-color: rgba(74, 216, 240, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 16px rgba(74, 216, 240, 0.12);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(74, 216, 240, 0.14);
+    }
+    .wrap-header { flex-wrap: wrap; }
+    .panel-header h3 { font-family: 'Orbitron', sans-serif; font-size: 0.9rem; letter-spacing: 1.5px; color: #fff; }
+
+    .cp-notch-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      padding: 10px 16px;
+      border: none;
+      cursor: pointer;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+      transition: 0.2s;
+    }
+    .cp-notch-btn.sm { padding: 7px 12px; font-size: 0.68rem; }
+    .cyan-btn { background: var(--cyan); color: var(--navy-void); }
+    .cyan-btn:hover { background: var(--cyan-light); }
+    .magenta-btn { background: linear-gradient(90deg, var(--magenta), var(--purple)); color: #fff; }
+    .magenta-btn:hover { filter: brightness(1.15); }
+    .danger-btn { background: rgba(255, 42, 109, 0.16); color: #ff85a9; border: 1px solid var(--red); }
+    .danger-btn:hover { background: var(--red); color: #fff; }
+    .ghost-btn { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .ghost-btn:hover { color: #fff; border-color: var(--cyan); }
+
+    .grid-row-1 { display: grid; grid-template-columns: 1.8fr 1fr; gap: 20px; }
+    .grid-row-2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .grid-row-3 { display: grid; grid-template-columns: 1fr 1.6fr; gap: 22px; }
+    .analytics-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+
+    .chart-legend { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); }
+    .dot-cyan, .dot-magenta { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    .dot-cyan { background: var(--cyan); }
+    .dot-magenta { background: var(--magenta); }
+
+    .spline-body { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: center; }
+    .big-metric strong { display: block; font-family: 'Orbitron', sans-serif; font-size: 1.8rem; color: var(--cyan-light); }
+    .big-metric span, .sub-metric span { font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 1px; color: var(--muted); }
+    .sub-metric { margin-top: 14px; }
+    .sub-metric strong { display: block; font-family: 'Orbitron', sans-serif; font-size: 1.3rem; color: #fff; }
+
+    .spline-canvas-wrap { position: relative; height: 195px; width: 100%; }
+
+    .spline-bottom-badges {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(74, 216, 240, 0.12);
+    }
+    .badge-item { display: flex; align-items: center; gap: 10px; }
+    .badge-item span { display: block; font-size: 0.68rem; font-family: 'Orbitron', sans-serif; color: var(--muted); }
+    .badge-item strong { font-family: 'Orbitron', sans-serif; font-size: 0.95rem; color: #fff; }
+    .badge-icon {
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem; background: var(--navy-void); border: 1px solid var(--border);
+    }
+    .badge-icon.pink { color: var(--magenta); }
+    .badge-icon.purple { color: var(--purple); }
+    .badge-icon.cyan { color: var(--cyan); }
+    .badge-icon.blue { color: var(--blue); }
+
+    .donut-wrap {
+      position: relative;
+      width: 155px;
+      height: 155px;
+      margin: 8px auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .donut-panel:hover .donut-wrap {
+      transform: scale(1.03);
+    }
+    .donut-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .donut-center strong { font-family: 'Orbitron', sans-serif; font-size: 1.55rem; color: #fff; }
+    .donut-center span { font-family: 'Orbitron', sans-serif; font-size: 0.65rem; color: var(--muted); }
+    .donut-legend { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+
+    .grad-card {
+      background: var(--navy-panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      padding: 20px 18px;
+      min-height: 106px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      animation: cpCardReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .grad-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--cyan);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), 0 0 14px rgba(74, 216, 240, 0.18);
+    }
+    .grad-card:nth-child(2) { animation-delay: 0.05s; }
+    .grad-card:nth-child(3) { animation-delay: 0.1s; }
+    .grad-card:nth-child(4) { animation-delay: 0.15s; }
+    .grad-magenta { border-left-color: var(--magenta); }
+    .grad-purple { border-left-color: var(--purple); }
+    .grad-cyan { border-left-color: var(--cyan); }
+    .grad-indigo { border-left-color: var(--blue); }
+    .grad-info span { display: block; font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 1px; color: var(--muted); }
+    .grad-info strong { display: block; font-family: 'Orbitron', sans-serif; font-size: 1.45rem; color: #fff; margin: 4px 0 2px; }
+    .grad-info small { color: var(--cyan-light); font-size: 0.82rem; }
+    .mini-bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+    .mini-bars span { width: 5px; background: var(--cyan); opacity: 0.7; }
+    .mini-wave { width: 64px; height: 30px; }
+
+    .timeline-list, .bar-stack { display: flex; flex-direction: column; gap: 12px; }
+    .lessons-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; }
+
+    .table-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 100%; min-width: 0; }    
+    .cp-select, .cp-input {
+      background: var(--navy-void);
+      border: 1px solid var(--blue);
+      color: #fff;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.98rem;
+      padding: 9px 12px;
+      outline: none;
+      max-width: 100%;
+      text-overflow: ellipsis;
+    }
+    .cp-input { width: 100%; margin-bottom: 14px; }
+    .cp-select:focus, .cp-input:focus { border-color: var(--cyan-light); }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--navy-void);
+      border: 1px solid var(--blue);
+      padding: 0 12px;
+    }
+    .search-box input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.98rem;
+      padding: 9px 0;
+      outline: none;
+      width: 180px;
+    }
+
+    .table-scroll { overflow-x: auto; }
+    .cp-data-table { width: 100%; border-collapse: collapse; }
+    .cp-data-table th, .cp-data-table td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(74, 216, 240, 0.12);
+      font-size: 0.95rem;
+    }
+    .cp-data-table th {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 1.2px;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .cp-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 8, 20, 0.84);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .cp-modal.hidden { display: none; }
+    .cp-modal-box {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(22, 31, 69, 0.97), rgba(8, 11, 26, 0.98));
+      border: 2px solid var(--cyan);
+      padding: 24px;
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+      animation: cpModalPop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .cp-modal-tag { font-family: 'Orbitron', sans-serif; font-size: 0.68rem; color: var(--magenta); letter-spacing: 1.5px; margin-bottom: 4px; }
+    .cp-modal-box h3 { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; color: var(--cyan-light); margin-bottom: 16px; }
+    .cp-modal-box label { display: block; font-size: 0.74rem; font-weight: 700; letter-spacing: 1.2px; color: var(--cyan-light); margin-bottom: 5px; }
+    .cp-options-stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .cp-modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+    .modal-right-btns { display: flex; gap: 8px; }
+
+    /* FALLBACK & DYNAMIC ELEMENTS */
+    main button:not(.cp-notch-btn),
+    .topbar-right button:not(.cp-notch-btn) {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 8px 14px;
+      border: 1px solid var(--cyan);
+      background: rgba(74, 216, 240, 0.14);
+      color: var(--cyan-light);
+      cursor: pointer;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+      transition: 0.2s;
+    }
+    main button:not(.cp-notch-btn):hover,
+    .topbar-right button:not(.cp-notch-btn):hover {
+      background: var(--cyan);
+      color: var(--navy-void);
+    }
+
+    .lesson-card {
+      background: rgba(16, 22, 48, 0.9);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--cyan);
+      padding: 22px;
+      min-height: 195px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+      animation: cpCardReveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .lesson-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--cyan-light);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4), 0 0 16px rgba(74, 216, 240, 0.2);
+    }
+
+    .timeline-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--navy-void);
+      border-left: 3px solid var(--cyan);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .timeline-item:hover {
+      transform: translateX(4px);
+      background: rgba(21, 29, 64, 0.85);
+    }
+
+    .bar-row { display: flex; flex-direction: column; gap: 6px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--text); }
+    .bar-track { width: 100%; height: 10px; background: var(--navy-void); border: 1px solid var(--border); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--magenta)); transition: width 0.5s ease; }
+    .donut-legend-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(74, 216, 240, 0.1); }
+    .option-row { display: flex; align-items: center; gap: 10px; }
+    .option-row input[type="text"] { flex: 1; margin-bottom: 0; }
+    .option-row input[type="radio"] { accent-color: var(--cyan); width: 16px; height: 16px; cursor: pointer; }
+
+    /* MOBILE HOYOVERSE-STYLE OVERLAY NAV & ANIMATED DRAWER */
+    .mobile-menu-btn {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      width: 36px;
+      height: 36px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .mobile-menu-btn span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: var(--cyan-light);
+    }
+
+    .mobile-nav-dropdown {
+      display: none;
+      position: sticky;
+      top: 57px;
+      z-index: 29;
+      background: rgba(16, 22, 48, 0.98);
+      border-bottom: 1px solid var(--border);
+    }
+    .mobile-nav-trigger {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mobile-nav-chevron {
+      color: var(--cyan-light);
+      transition: transform 0.22s ease;
+      font-size: 0.95rem;
+    }
+    .mobile-nav-dropdown.open .mobile-nav-chevron { transform: rotate(180deg); }
+
+    .mobile-nav-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      background: rgba(8, 11, 26, 0.98);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--cyan);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      padding: 6px 0 12px;
+      opacity: 0;
+      transform: translateY(-10px);
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s;
+    }
+    .mobile-nav-dropdown.open .mobile-nav-list {
+      opacity: 1;
+      transform: translateY(0);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .mobile-nav-opt {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 13px 20px;
+      color: var(--muted);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+    .mobile-nav-opt:hover { background: rgba(74, 216, 240, 0.08); color: #fff; }
+    .mobile-nav-opt.active { color: var(--cyan-light); }
+
+    /* ANIMATED FULL-SCREEN ADMIN DRAWER */
+    .mobile-drawer {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 11, 26, 0.98);
+      backdrop-filter: blur(12px);
+      flex-direction: column;
+      opacity: 0;
+      transform: translateX(100%);
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s;
+    }
+    .mobile-drawer.open {
+      opacity: 1;
+      transform: translateX(0);
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-close {
+      background: none;
+      border: none;
+      color: var(--cyan-light);
+      font-size: 1.6rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .drawer-body { padding: 22px 20px; display: flex; flex-direction: column; gap: 18px; }
+    .drawer-action {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      color: #ff85a9;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 0;
+      text-align: left;
+    }
+    .drawer-divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+    .drawer-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    /* === CLEANUP: LESSON MODULES GRID === */
+    .lessons-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .lesson-full-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      height: 100%;
+    }
+
+    .lesson-full-card .micro-tag {
+      display: inline-block;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      letter-spacing: 1.2px;
+      color: var(--magenta);
+      text-transform: uppercase;
+    }
+
+    .lesson-full-card h3 {
+      font-size: 1.02rem;
+      line-height: 1.35;
+    }
+
+    .lesson-full-card p {
+      font-size: 0.96rem;
+      color: var(--muted) !important;
+      line-height: 1.55;
+    }
+
+    .bar-row-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .full-w {
+      width: 100%;
+      text-align: center;
+    }
+
+    /* === CLEANUP: DASHBOARD LESSONS TIMELINE === */
+    .timeline-item {
+      padding: 14px 16px;
+    }
+
+    .tl-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .tl-circle {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--cyan-light);
+      background: rgba(74, 216, 240, 0.12);
+      border: 1px solid var(--border);
+    }
+
+    .tl-text {
+      min-width: 0;
+    }
+
+    .tl-text h4 {
+      font-size: 0.96rem;
+      color: #fff;
+      line-height: 1.3;
+      margin-bottom: 3px;
+    }
+
+    .tl-text span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* === CLEANUP: RECENT QUESTIONS PREVIEW === */
+    #dashboard-questions-preview td {
+      padding: 14px 12px;
+      vertical-align: middle;
+      line-height: 1.4;
+    }
+
+    #dashboard-questions-preview td:nth-child(2),
+    #dashboard-questions-preview td:nth-child(3) {
+      max-width: 240px;
+    }
+
+    /* LAPTOP (1025px – 1366px) */
+    @media (max-width: 1366px) {
+      .shell { max-width: 1140px; padding: 28px 22px 48px; }
+      .layout { grid-template-columns: 210px 1fr; gap: 22px; }
+    }
+
+    /* TABLET (641px – 1024px) */
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; gap: 18px; }
+      .topbar { padding: 12px 20px; }
+      .topbar-right-wrap { display: none; }
+      .mobile-menu-btn { display: flex; }
+      .mobile-nav-dropdown { display: block; }
+      .sidebar { display: none; }
+      .page-header h1 { display: none; }
+      .page-header { margin-bottom: 16px; }
+      .shell { padding: 18px 20px 44px; }
+      .grid-row-1, .grid-row-3, .analytics-two-col { grid-template-columns: 1fr; }
+      .grid-row-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* MOBILE (<= 640px) */
+    @media (max-width: 640px) {
+      .table-filters { width: 100%; }
+      .cp-select { width: 100%; }
+      .search-box { flex: 1; min-width: 0; }
+      .search-box input { width: 100%; }
+      .topbar { padding: 12px 16px; }
+      .brand-logo { font-size: 1.1rem; padding: 4px 10px; }
+      .mobile-nav-dropdown { top: 53px; }
+      .shell { padding: 14px 14px 36px; }
+      .cp-panel { padding: 16px; }
+      .spline-body { grid-template-columns: 1fr; }
+      .spline-bottom-badges { grid-template-columns: 1fr 1fr; }
+      .grid-row-2 { grid-template-columns: 1fr; }
+      .page-header .topbar-right { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .page-header .topbar-right button { width: 100%; padding: 9px 8px; font-size: 0.66rem; }
+      .donut-wrap { width: 150px; height: 150px; }
+      .search-box input { width: 130px; }
+    }
+
+    /* MOBILE LANDSCAPE */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .topbar, .mobile-nav-dropdown { position: static; }
+      .shell { padding: 14px 16px 28px; }
+    }
+    /* LOCK VIEWPORT WIDTH & STOP HORIZONTAL SWIPE */
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    .shell,
+    .layout,
+    .layout > main,
+    .view-window,
+    .grid-row-1,
+    .grid-row-2,
+    .grid-row-3,
+    .analytics-two-col,
+    .cp-panel,
+    .grad-card {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    /* Keep wide tables scrolling ONLY inside their own box */
+    .table-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Prevent 340px min-width from overflowing small phones */
+    .lessons-card-grid {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    }
+
+    /* Keep Chart.js canvas strictly inside its container */
+    .spline-canvas-wrap {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+  </style>
 </head>
 <body>
 
-  <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeMobileMenu()"></div>
+  <header class="topbar">
+    <a href="index.html" class="brand-logo">WEBRPG<span>!</span></a>
+    <div class="topbar-right-wrap">
+      <div class="admin-chip">
+        <span class="pulse-dot"></span> TIDB ONLINE
+      </div>
+      <button type="button" class="btn-signout" onclick="logoutAdmin()">SIGN OUT</button>
+    </div>
+    <button type="button" class="mobile-menu-btn" onclick="toggleAdminDrawer()" aria-label="Open menu">
+      <span></span><span></span>
+    </button>
+  </header>
 
-  <div class="dashboard-shell">
-    <aside class="cp-sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-pill">
-          <span class="brand-dot"></span>
-          <strong>WEBRPG<span>!</span></strong>
-        </div>
-        <button id="burger-btn" class="burger-btn" onclick="toggleMobileMenu()" aria-label="Menu">
-          <span></span><span></span><span></span>
+  <!-- MOBILE COLLAPSIBLE SECTION DROPDOWN -->
+  <div id="admin-nav-dropdown" class="mobile-nav-dropdown">
+    <button type="button" class="mobile-nav-trigger" onclick="toggleAdminNavDropdown()">
+      <span id="mobile-admin-nav-label">Dashboard</span>
+      <span class="mobile-nav-chevron">⌄</span>
+    </button>
+    <div class="mobile-nav-list">
+      <button type="button" class="mobile-nav-opt active" data-view="dashboard" onclick="selectMobileAdminView('dashboard', 'Dashboard', 0)">Dashboard</button>
+      <button type="button" class="mobile-nav-opt" data-view="analytics" onclick="selectMobileAdminView('analytics', 'Analytics', 1)">Analytics</button>
+      <button type="button" class="mobile-nav-opt" data-view="lessons" onclick="selectMobileAdminView('lessons', 'Lesson Modules', 2)">Lesson Modules</button>
+      <button type="button" class="mobile-nav-opt" data-view="quizzes" onclick="selectMobileAdminView('quizzes', 'Quiz Matrix', 3)">Quiz Matrix</button>
+      <button type="button" class="mobile-nav-opt" data-view="users" onclick="selectMobileAdminView('users', 'Users Management', 4)">Users Management</button>
+    </div>
+  </div>
+
+  <!-- MOBILE FULL-SCREEN ADMIN DRAWER -->
+  <div id="admin-mobile-drawer" class="mobile-drawer">
+    <div class="drawer-head">
+      <a href="index.html" class="brand-logo">WEBRPG<span>!</span></a>
+      <button type="button" class="drawer-close" onclick="toggleAdminDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="admin-chip" style="width: fit-content;">
+        <span class="pulse-dot"></span> TIDB ONLINE
+      </div>
+      <button type="button" class="drawer-action" onclick="logoutAdmin()">⏻ Sign Out</button>
+      <hr class="drawer-divider" />
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="page-header">
+      <h1 id="workspace-title">DASHBOARD OVERVIEW</h1>
+      <div id="topbar-actions" class="topbar-right"></div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <button type="button" class="side-link active" onclick="switchView('dashboard', this)">
+          <span class="side-dot"></span> Dashboard
         </button>
-      </div>
+        <button type="button" class="side-link" onclick="switchView('analytics', this)">
+          <span class="side-dot"></span> Analytics
+        </button>
+        <button type="button" class="side-link" onclick="switchView('lessons', this)">
+          <span class="side-dot"></span> Lesson Modules
+        </button>
+        <button type="button" class="side-link" onclick="switchView('quizzes', this)">
+          <span class="side-dot"></span> Quiz Matrix
+        </button>
+        <button type="button" class="side-link" onclick="switchView('users', this); window.loadAdminUsers?.()">
+          <span class="side-dot"></span> Users Management
+        </button>
+      </aside>
 
-      <div id="sidebar-drawer" class="sidebar-drawer">
-        <div class="admin-profile-mini">
-          <div class="avatar-ring">AD</div>
-          <div>
-            <strong>ADMIN</strong>
-            <span>ONLINE</span>
-          </div>
-        </div>
-
-        <nav class="sidebar-nav">
-          <button type="button" class="side-link active" onclick="switchView('dashboard', this)">
-            <span class="side-icon">◈</span> DASHBOARD
-          </button>
-          <button type="button" class="side-link" onclick="switchView('analytics', this)">
-            <span class="side-icon">▤</span> ANALYTICS
-          </button>
-          <button type="button" class="side-link" onclick="switchView('lessons', this)">
-            <span class="side-icon">❖</span> LESSON MODULES
-          </button>
-          <button type="button" class="side-link" onclick="switchView('quizzes', this)">
-            <span class="side-icon">⚡</span> QUIZ MATRIX
-          </button>
-          <button type="button" class="side-link" onclick="switchView('users', this); window.loadAdminUsers?.()">
-            <span class="side-icon">◎</span> USERS MANAGEMENT
-          </button>
-          <button type="button" class="side-link" onclick="logoutAdmin()" style="color: #ff2a6d;">
-            <span class="side-icon" style="color: #ff2a6d;">⏻</span> LOGOUT
-          </button>
-        </nav>
-
-        <div class="sidebar-bottom-card">
-          <div class="db-live-row" style="margin:0;">
-            <span class="pulse-dot"></span> TIDB ONLINE
-          </div>
-        </div>
-      </div>
-    </aside>
-
-    <main class="cp-workspace">
-      <header class="cp-topbar">
-        <h1 id="workspace-title">DASHBOARD OVERVIEW</h1>
-        <div id="topbar-actions" class="topbar-right"></div>
-      </header>
-
-      <!-- WINDOW 1: DASHBOARD -->
-      <div id="view-dashboard" class="view-window active">
-        <section class="grid-row-1">
-          <div class="cp-panel spline-panel">
-            <div class="panel-header">
-              <h3>LEARNER PROGRESS</h3>
-              <div class="chart-legend">
-                <span><i class="dot-cyan"></i> Success Rate</span>
-                <span><i class="dot-magenta"></i> Quiz Avg</span>
-              </div>
-            </div>
-
-            <div class="spline-body">
-              <div class="spline-stats">
-                <div class="big-metric">
-                  <strong id="hero-avg-success">84.4%</strong>
-                  <span>SUCCESS RATE</span>
-                </div>
-                <div class="sub-metric">
-                  <strong id="hero-total-lessons">05</strong>
-                  <span>LESSONS</span>
+      <main>
+        <!-- WINDOW 1: DASHBOARD -->
+        <div id="view-dashboard" class="view-window active">
+          <section class="grid-row-1">
+            <div class="cp-panel spline-panel">
+              <div class="panel-header">
+                <h3>LEARNER PROGRESS</h3>
+                <div class="chart-legend">
+                  <span><i class="dot-cyan"></i> Success Rate</span>
+                  <span><i class="dot-magenta"></i> Quiz Avg</span>
                 </div>
               </div>
 
-              <div class="spline-canvas-wrap">
-                <svg id="spline-svg" viewBox="0 0 600 210" preserveAspectRatio="none"></svg>
-                <div id="spline-x-labels" class="spline-x-labels"></div>
+              <div class="spline-body">
+                <div class="spline-stats">
+                  <div class="big-metric">
+                    <strong id="hero-avg-success">84.4%</strong>
+                    <span>SUCCESS RATE</span>
+                  </div>
+                  <div class="sub-metric">
+                    <strong id="hero-total-lessons">05</strong>
+                    <span>LESSONS</span>
+                  </div>
+                </div>
+
+                <div class="spline-canvas-wrap">
+                  <canvas id="spline-chart"></canvas>
+                </div>
+              </div>
+
+              <div class="spline-bottom-badges">
+                <div class="badge-item">
+                  <div class="badge-icon pink">★</div>
+                  <div><span>PRE-TEST</span><strong>78.0%</strong></div>
+                </div>
+                <div class="badge-item">
+                  <div class="badge-icon purple">⚡</div>
+                  <div><span>MISSIONS</span><strong>84.2%</strong></div>
+                </div>
+                <div class="badge-item">
+                  <div class="badge-icon cyan">◈</div>
+                  <div><span>POST-TEST</span><strong>88.5%</strong></div>
+                </div>
+                <div class="badge-item">
+                  <div class="badge-icon blue">❖</div>
+                  <div><span>PASSING</span><strong>75.0%</strong></div>
+                </div>
               </div>
             </div>
 
-            <div class="spline-bottom-badges">
-              <div class="badge-item">
-                <div class="badge-icon pink">★</div>
-                <div><span>PRE-TEST</span><strong>78.0%</strong></div>
+            <div class="cp-panel donut-panel">
+              <div class="panel-header"><h3>AGE GROUPS</h3></div>
+              <div class="donut-wrap">
+                <canvas id="donut-chart"></canvas>
+                <div class="donut-center"><strong>00</strong><span>USERS</span></div>
               </div>
-              <div class="badge-item">
-                <div class="badge-icon purple">⚡</div>
-                <div><span>MISSIONS</span><strong>84.2%</strong></div>
-              </div>
-              <div class="badge-item">
-                <div class="badge-icon cyan">◈</div>
-                <div><span>POST-TEST</span><strong>88.5%</strong></div>
-              </div>
-              <div class="badge-item">
-                <div class="badge-icon blue">❖</div>
-                <div><span>PASSING</span><strong>75.0%</strong></div>
-              </div>
+              <div id="donut-legend" class="donut-legend"></div>
             </div>
-          </div>
+          </section>
 
-          <div class="cp-panel donut-panel">
-            <div class="panel-header"><h3>AGE GROUPS</h3></div>
-            <div class="donut-wrap">
-              <svg viewBox="0 0 160 160" class="donut-svg">
-                <circle cx="80" cy="80" r="56" class="donut-track" />
-                <circle cx="80" cy="80" r="56" class="donut-seg seg-1" stroke-dasharray="134 352" stroke-dashoffset="0" />
-                <circle cx="80" cy="80" r="56" class="donut-seg seg-2" stroke-dasharray="88 352" stroke-dashoffset="-134" />
-                <circle cx="80" cy="80" r="56" class="donut-seg seg-3" stroke-dasharray="88 352" stroke-dashoffset="-222" />
-                <circle cx="80" cy="80" r="56" class="donut-seg seg-4" stroke-dasharray="42 352" stroke-dashoffset="-310" />
-              </svg>
-              <div class="donut-center"><strong>08</strong><span>USERS</span></div>
+          <section class="grid-row-2">
+            <div class="grad-card grad-magenta">
+              <div class="grad-info"><span>TOP LESSON RATE</span><strong id="card-l1-rate">90%</strong><small>Sector 01</small></div>
+              <div class="mini-bars"><span style="height:45%"></span><span style="height:70%"></span><span style="height:60%"></span><span style="height:95%"></span><span style="height:85%"></span></div>
             </div>
-            <div id="donut-legend" class="donut-legend"></div>
-          </div>
-        </section>
+            <div class="grad-card grad-purple">
+              <div class="grad-info"><span>TOTAL ASSESSMENTS</span><strong>35</strong><small>7 Quizzes/Lesson</small></div>
+              <svg viewBox="0 0 100 40" class="mini-wave"><path d="M0,30 Q20,5 40,22 T80,12 T100,18" fill="none" stroke="#8CEEF6" stroke-width="3" /></svg>
+            </div>
+            <div class="grad-card grad-cyan">
+              <div class="grad-info"><span>QUESTION BANK</span><strong id="card-q-count">225</strong><small>45 Qs/Lesson</small></div>
+              <svg viewBox="0 0 100 40" class="mini-wave"><path d="M0,28 Q25,35 45,12 T85,20 T100,6" fill="none" stroke="#4AD8F0" stroke-width="3" /></svg>
+            </div>
+            <div class="grad-card grad-indigo">
+              <div class="grad-info"><span>MAX XP REWARD</span><strong id="card-total-xp">550 XP</strong><small>All Modules</small></div>
+              <div class="mini-bars"><span style="height:35%"></span><span style="height:55%"></span><span style="height:75%"></span><span style="height:65%"></span><span style="height:100%"></span></div>
+            </div>
+          </section>
 
-        <section class="grid-row-2">
-          <div class="grad-card grad-magenta">
-            <div class="grad-info"><span>TOP LESSON RATE</span><strong id="card-l1-rate">90%</strong><small>Sector 01</small></div>
-            <div class="mini-bars"><span style="height:45%"></span><span style="height:70%"></span><span style="height:60%"></span><span style="height:95%"></span><span style="height:85%"></span></div>
-          </div>
-          <div class="grad-card grad-purple">
-            <div class="grad-info"><span>TOTAL ASSESSMENTS</span><strong>35</strong><small>7 Quizzes/Lesson</small></div>
-            <svg viewBox="0 0 100 40" class="mini-wave"><path d="M0,30 Q20,5 40,22 T80,12 T100,18" fill="none" stroke="#8CEEF6" stroke-width="3" /></svg>
-          </div>
-          <div class="grad-card grad-cyan">
-            <div class="grad-info"><span>QUESTION BANK</span><strong id="card-q-count">225</strong><small>45 Qs/Lesson</small></div>
-            <svg viewBox="0 0 100 40" class="mini-wave"><path d="M0,28 Q25,35 45,12 T85,20 T100,6" fill="none" stroke="#0A0E24" stroke-width="3" /></svg>
-          </div>
-          <div class="grad-card grad-indigo">
-            <div class="grad-info"><span>MAX XP REWARD</span><strong id="card-total-xp">550 XP</strong><small>All Modules</small></div>
-            <div class="mini-bars"><span style="height:35%"></span><span style="height:55%"></span><span style="height:75%"></span><span style="height:65%"></span><span style="height:100%"></span></div>
-          </div>
-        </section>
-
-        <section class="grid-row-3">
-          <div class="cp-panel timeline-panel">
-            <div class="panel-header"><h3>LESSONS</h3><button class="cp-notch-btn cyan-btn sm" onclick="switchView('lessons', document.querySelectorAll('.side-link')[2])">VIEW ALL</button></div>
-            <div id="lesson-timeline-list" class="timeline-list"></div>
-          </div>
-          <div class="cp-panel table-panel">
-            <div class="panel-header wrap-header"><h3>RECENT QUESTIONS</h3><button class="cp-notch-btn magenta-btn sm" onclick="switchView('quizzes', document.querySelectorAll('.side-link')[3])">OPEN MATRIX</button></div>
-            <div class="table-scroll"><table class="cp-data-table"><thead><tr><th>ORDER</th><th>QUESTION</th><th>ANSWER</th><th>ACTION</th></tr></thead><tbody id="dashboard-questions-preview"></tbody></table></div>
-          </div>
-        </section>
-      </div>
-
-      <!-- WINDOW 2: ANALYTICS -->
-      <div id="view-analytics" class="view-window">
-        <div class="analytics-two-col">
-          <div class="cp-panel"><div class="panel-header"><h3>AGE GROUP PERFORMANCE</h3></div><div id="analytics-age-bars" class="bar-stack"></div></div>
-          <div class="cp-panel"><div class="panel-header"><h3>ASSESSMENT SCORE BREAKDOWN</h3></div><div id="analytics-score-bars" class="bar-stack"></div></div>
+          <section class="grid-row-3">
+            <div class="cp-panel timeline-panel">
+              <div class="panel-header"><h3>LESSONS</h3><button class="cp-notch-btn cyan-btn sm" onclick="selectMobileAdminView('lessons', 'Lesson Modules', 2)">VIEW ALL</button></div>
+              <div id="lesson-timeline-list" class="timeline-list"></div>
+            </div>
+            <div class="cp-panel table-panel">
+              <div class="panel-header wrap-header"><h3>RECENT QUESTIONS</h3><button class="cp-notch-btn magenta-btn sm" onclick="selectMobileAdminView('quizzes', 'Quiz Matrix', 3)">OPEN MATRIX</button></div>
+              <div class="table-scroll"><table class="cp-data-table"><thead><tr><th>ORDER</th><th>QUESTION</th><th>ANSWER</th><th>ACTION</th></tr></thead><tbody id="dashboard-questions-preview"></tbody></table></div>
+            </div>
+          </section>
         </div>
-        <div class="cp-panel"><div class="panel-header"><h3>LESSON COMPLETION TELEMETRY</h3></div><div class="table-scroll"><table class="cp-data-table"><thead><tr><th>ID</th><th>SECTOR</th><th>TITLE</th><th>AVG QUIZ</th><th>SUCCESS</th><th>XP</th></tr></thead><tbody id="analytics-lesson-tbody"></tbody></table></div></div>
-      </div>
 
-      <!-- WINDOW 3: LESSONS -->
-      <div id="view-lessons" class="view-window"><div id="full-lessons-grid" class="lessons-card-grid"></div></div>
-
-      <!-- WINDOW 4: QUIZZES -->
-      <div id="view-quizzes" class="view-window">
-        <div class="cp-panel">
-          <div class="panel-header wrap-header">
-            <div class="table-filters">
-              <select id="quiz-lesson-select" class="cp-select" onchange="loadAssessmentQuestions()"></select>
-              <select id="quiz-type-select" class="cp-select" onchange="loadAssessmentQuestions()">
-                <option value="pre_test">Pre-Test (10 Qs)</option>
-                <option value="mission_1">Mission 01 (5 Qs)</option>
-                <option value="mission_2">Mission 02 (5 Qs)</option>
-                <option value="mission_3">Mission 03 (5 Qs)</option>
-                <option value="mission_4">Mission 04 (5 Qs)</option>
-                <option value="mission_5">Mission 05 (5 Qs)</option>
-                <option value="post_test">Post-Test (10 Qs)</option>
-              </select>
-            </div>
-            <div class="table-filters">
-              <div class="search-box"><span>⌕</span><input type="text" id="question-search" placeholder="Search..." oninput="renderQuestionTable()" /></div>
-              <button class="cp-notch-btn magenta-btn sm" onclick="openAddQuestionModal()">+ NEW Q</button>
-            </div>
+        <!-- WINDOW 2: ANALYTICS -->
+        <div id="view-analytics" class="view-window">
+          <div class="analytics-two-col">
+            <div class="cp-panel"><div class="panel-header"><h3>AGE GROUP PERFORMANCE</h3></div><div id="analytics-age-bars" class="bar-stack"></div></div>
+            <div class="cp-panel"><div class="panel-header"><h3>ASSESSMENT SCORE BREAKDOWN</h3></div><div id="analytics-score-bars" class="bar-stack"></div></div>
           </div>
-          <div class="table-scroll"><table class="cp-data-table"><thead><tr><th>ORDER</th><th>PROMPT</th><th>CORRECT ANSWER</th><th>POINTS</th><th>ACTION</th></tr></thead><tbody id="questions-table-body"></tbody></table></div>
+          <div class="cp-panel"><div class="panel-header"><h3>LESSON COMPLETION TELEMETRY</h3></div><div class="table-scroll"><table class="cp-data-table"><thead><tr><th>ID</th><th>SECTOR</th><th>TITLE</th><th>AVG QUIZ</th><th>SUCCESS</th><th>XP</th></tr></thead><tbody id="analytics-lesson-tbody"></tbody></table></div></div>
         </div>
-      </div>
 
-      <!-- WINDOW 5: USERS MANAGEMENT -->
-      <div id="view-users" class="view-window">
-        <div class="cp-panel">
-          <div class="panel-header wrap-header">
-            <div class="table-filters">
-              <select id="filter-user-role" class="cp-select">
-                <option value="all">All Roles</option>
-                <option value="learner">Learners</option>
-                <option value="admin">Admins (ICTO)</option>
-              </select>
-              <select id="filter-user-age" class="cp-select">
-                <option value="all">All Age Brackets</option>
-                <option value="13-15">13–15</option>
-                <option value="16-18">16–18</option>
-                <option value="19-21">19–21</option>
-                <option value="22+">22+</option>
-              </select>
-              <select id="filter-user-status" class="cp-select">
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
-            <div class="table-filters">
-              <div class="search-box">
-                <span>⌕</span>
-                <input type="text" id="user-search-input" placeholder="Search user or email..." />
+        <!-- WINDOW 3: LESSONS -->
+        <div id="view-lessons" class="view-window"><div id="full-lessons-grid" class="lessons-card-grid"></div></div>
+
+        <!-- WINDOW 4: QUIZZES -->
+        <div id="view-quizzes" class="view-window">
+          <div class="cp-panel">
+            <div class="panel-header wrap-header">
+              <div class="table-filters">
+                <select id="quiz-lesson-select" class="cp-select" onchange="loadAssessmentQuestions()"></select>
+                <select id="quiz-type-select" class="cp-select" onchange="loadAssessmentQuestions()">
+                  <option value="pre_test">Pre-Test (10 Qs)</option>
+                  <option value="mission_1">Mission 01 (5 Qs)</option>
+                  <option value="mission_2">Mission 02 (5 Qs)</option>
+                  <option value="mission_3">Mission 03 (5 Qs)</option>
+                  <option value="mission_4">Mission 04 (5 Qs)</option>
+                  <option value="mission_5">Mission 05 (5 Qs)</option>
+                  <option value="post_test">Post-Test (10 Qs)</option>
+                </select>
               </div>
-              <button type="button" id="btn-refresh-users" class="cp-notch-btn cyan-btn sm">↻ REFRESH</button>
+              <div class="table-filters">
+                <div class="search-box"><span>⌕</span><input type="text" id="question-search" placeholder="Search..." oninput="renderQuestionTable()" /></div>
+                <button class="cp-notch-btn magenta-btn sm" onclick="openAddQuestionModal()">+ NEW Q</button>
+              </div>
             </div>
-          </div>
-
-          <div class="table-scroll">
-            <table class="cp-data-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>USER / EMAIL</th>
-                  <th>ROLE</th>
-                  <th>AGE GROUP</th>
-                  <th>LEVEL / XP</th>
-                  <th>AVG SCORE</th>
-                  <th>STATUS</th>
-                  <th>ACTION</th>
-                </tr>
-              </thead>
-              <tbody id="users-table-body">
-                <tr><td colspan="8" style="text-align:center; padding:20px;">Loading users...</td></tr>
-              </tbody>
-            </table>
+            <div class="table-scroll"><table class="cp-data-table"><thead><tr><th>ORDER</th><th>QUESTION</th><th>CORRECT ANSWER</th><th>POINTS</th><th>ACTION</th></tr></thead><tbody id="questions-table-body"></tbody></table></div>
           </div>
         </div>
-      </div>
-    </main>
+
+        <!-- WINDOW 5: USERS MANAGEMENT -->
+        <div id="view-users" class="view-window">
+          <div class="cp-panel">
+            <div class="panel-header wrap-header">
+              <div class="table-filters">
+                <select id="filter-user-role" class="cp-select">
+                  <option value="all">All Roles</option>
+                  <option value="learner">Learners</option>
+                  <option value="admin">Admins (ICTO)</option>
+                </select>
+                <select id="filter-user-age" class="cp-select">
+                  <option value="all">All Age Brackets</option>
+                  <option value="13-15">13–15</option>
+                  <option value="16-18">16–18</option>
+                  <option value="19-21">19–21</option>
+                  <option value="22+">22+</option>
+                </select>
+                <select id="filter-user-status" class="cp-select">
+                  <option value="all">All Status</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div class="table-filters">
+                <div class="search-box">
+                  <span>⌕</span>
+                  <input type="text" id="user-search-input" placeholder="Search user or email..." />
+                </div>
+                <button type="button" id="btn-refresh-users" class="cp-notch-btn cyan-btn sm">↻ REFRESH</button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="cp-data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>USER / EMAIL</th>
+                    <th>ROLE</th>
+                    <th>AGE</th>
+                    <th>LEVEL / XP</th>
+                    <th>AVG SCORE</th>
+                    <th>STATUS</th>
+                    <th>ACTION</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body">
+                  <tr><td colspan="8" style="text-align:center; padding:20px;">Loading users...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
   </div>
 
   <!-- MODALS -->
@@ -275,13 +1088,12 @@
       <div class="cp-modal-tag" id="modal-question-tag">QUESTION</div>
       <h3 id="modal-question-heading">EDIT QUESTION</h3>
       <input type="hidden" id="edit-question-index" />
-      <label>PROMPT</label><textarea id="edit-question-text" rows="3" class="cp-input"></textarea>
+      <label>QUESTION</label><textarea id="edit-question-text" rows="3" class="cp-input"></textarea>
       <label>CHOICES</label><div id="modal-options-container" class="cp-options-stack"></div>
       <div class="cp-modal-actions"><button id="delete-question-btn" class="cp-notch-btn danger-btn" onclick="deleteQuestionModal()">DELETE</button><div class="modal-right-btns"><button class="cp-notch-btn ghost-btn" onclick="closeQuestionModal()">CANCEL</button><button class="cp-notch-btn cyan-btn" onclick="saveQuestionModal()">SAVE</button></div></div>
     </div>
   </div>
 
-  <!-- USER MANAGEMENT MODAL -->
   <div id="user-modal" class="cp-modal hidden" onclick="if(event.target===this) closeUserModal()">
     <div class="cp-modal-box" style="max-width: 620px;">
       <div class="cp-modal-tag" id="modal-user-tag">ACCOUNT</div>
@@ -300,13 +1112,8 @@
         <option value="inactive">Inactive</option>
       </select>
 
-      <label>AGE BRACKET</label>
-      <select id="edit-user-age" class="cp-input">
-        <option value="13-15">13–15</option>
-        <option value="16-18">16–18</option>
-        <option value="19-21">19–21</option>
-        <option value="22+">22+</option>
-      </select>
+      <label>AGE</label>
+      <input type="number" id="edit-user-age" class="cp-input" min="10" max="99" placeholder="e.g. 16" />
 
       <label style="margin-top: 14px;">RECENT QUIZ ATTEMPTS (75% PASSING STANDARD)</label>
       <div class="table-scroll" style="max-height: 180px; margin-bottom: 14px;">
@@ -335,10 +1142,125 @@
   </div>
 
   <div id="notify-modal" class="cp-modal hidden" onclick="closeNotifyModal()">
-    <div class="cp-modal-box" style="max-width: 340px; text-align: center;"><h3 id="notify-title" style="color: #4AD8F0;">SAVED</h3><p id="notify-message" style="margin: 10px 0 18px;"></p><button class="cp-notch-btn cyan-btn" onclick="closeNotifyModal()" style="width:100%;">OK</button></div>
+    <div class="cp-modal-box" style="max-width: 340px; text-align: center;">
+      <h3 id="notify-title" style="color: #4AD8F0;">SAVED</h3>
+      <p id="notify-message" style="margin: 10px 0 18px;"></p>
+      <button class="cp-notch-btn cyan-btn" onclick="closeNotifyModal()" style="width:100%;">OK</button>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    function renderDonutOuterTooltip(context) {
+      const { chart, tooltip } = context;
+      let el = document.getElementById('donut-outer-tooltip');
+
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'donut-outer-tooltip';
+        Object.assign(el.style, {
+          position: 'fixed',
+          pointerEvents: 'none',
+          zIndex: '9999',
+          background: 'rgba(8, 11, 26, 0.95)',
+          border: '1px solid rgba(74, 216, 240, 0.65)',
+          borderRadius: '4px',
+          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.5)',
+          padding: '8px 11px',
+          color: '#EDE9F7',
+          fontFamily: "'Rajdhani', sans-serif",
+          fontSize: '0.8rem',
+          lineHeight: '1.35',
+          whiteSpace: 'nowrap',
+          opacity: '0',
+          transform: 'translate3d(0, 4px, 0) scale(0.95)',
+          transition: 'opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), left 0.15s ease-out, top 0.15s ease-out'
+        });
+        document.body.appendChild(el);
+      }
+
+      if (tooltip.opacity === 0) {
+        el.style.opacity = '0';
+        el.style.transform = 'translate3d(0, 4px, 0) scale(0.95)';
+        return;
+      }
+
+      const title = (tooltip.title || []).join(' ');
+      const lines = (tooltip.body || []).map((b, i) => {
+        const colors = tooltip.labelColors?.[i];
+        const swatch = colors && i === 0
+          ? `<span style="display:inline-block;width:8px;height:8px;margin-right:6px;background:${colors.backgroundColor};border:1px solid ${colors.borderColor || '#fff'};vertical-align:middle;"></span>`
+          : '';
+        return `<div>${swatch}${(b.lines || []).join(' ')}</div>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div style="font-family:'Rajdhani',sans-serif;font-size:0.82rem;font-weight:700;color:#8CEEF6;margin-bottom:3px;">
+          ${title}
+        </div>
+        ${lines}
+      `;
+
+      const rect = chart.canvas.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = tooltip.caretX - rect.width / 2;
+      const dy = tooltip.caretY - rect.height / 2;
+      const angle = Math.atan2(dy, dx);
+      const outerDist = rect.width / 2 + 12;
+
+      const anchorX = cx + Math.cos(angle) * outerDist;
+      const anchorY = cy + Math.sin(angle) * outerDist;
+      const isRightSide = Math.cos(angle) >= 0;
+
+      const tipW = el.offsetWidth;
+      const tipH = el.offsetHeight;
+      let left = isRightSide ? anchorX : anchorX - tipW;
+      let top = anchorY - tipH / 2;
+
+      left = Math.max(8, Math.min(window.innerWidth - tipW - 8, left));
+      top = Math.max(8, Math.min(window.innerHeight - tipH - 8, top));
+
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+      el.style.opacity = '1';
+      el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    }
+
+    Chart.register({
+      id: 'donutOuterTooltip',
+      beforeInit(chart) {
+        if (chart.canvas && chart.canvas.id === 'donut-chart') {
+          chart.options.plugins.tooltip.enabled = false;
+          chart.options.plugins.tooltip.external = renderDonutOuterTooltip;
+        }
+      }
+    });
+
+    function toggleAdminNavDropdown() {
+      document.getElementById('admin-nav-dropdown')?.classList.toggle('open');
+    }
+
+    function toggleAdminDrawer() {
+      const drawer = document.getElementById('admin-mobile-drawer');
+      drawer?.classList.toggle('open');
+      document.body.style.overflow = drawer?.classList.contains('open') ? 'hidden' : '';
+    }
+
+    function selectMobileAdminView(viewName, label, idx) {
+      const sideLinks = document.querySelectorAll('.side-link');
+      switchView(viewName, sideLinks[idx]);
+      if (viewName === 'users') window.loadAdminUsers?.();
+
+      const labelEl = document.getElementById('mobile-admin-nav-label');
+      if (labelEl) labelEl.textContent = label;
+      document.querySelectorAll('#admin-nav-dropdown .mobile-nav-opt').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+      document.getElementById('admin-nav-dropdown')?.classList.remove('open');
+    }
+  </script>
   <script src="admin.js"></script>
   <script src="admin-users.js"></script>
 </body>

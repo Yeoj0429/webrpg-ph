@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WEBRPG! // Official Game Portal</title>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/landing.css"></head>
+  <link rel="stylesheet" href="css/landing.css" />
+</head>
 <body>
 
   <!-- MOBILE BACKDROP -->
@@ -144,10 +145,10 @@
       <article class="cp-poster p-1">
         <div class="poster-top">
           <span class="poster-badge">TOPIC 01</span>
-          <h3>BASIC CYBERSECURITY</h3>
+          <h3>BASIC CYBERSECURITY & URLs</h3>
         </div>
         <div class="poster-bottom">
-          <p>Strong passwords, safe logins, and account protection.</p>
+          <p>HTTPS encryption, URL inspection, and safe online community habits.</p>
           <button class="cp-btn-cyan full-w" onclick="openPillarModal(0)">DETAILS</button>
         </div>
       </article>
@@ -155,10 +156,10 @@
       <article class="cp-poster p-2">
         <div class="poster-top">
           <span class="poster-badge">TOPIC 02</span>
-          <h3>MALICIOUS WEBSITES</h3>
+          <h3>PHISHING & ONLINE THREATS</h3>
         </div>
         <div class="poster-bottom">
-          <p>Spot fake links, phishing pages, and unsafe downloads.</p>
+          <p>Identify phishing links, fake login pages, pop-up malware, and social engineering.</p>
           <button class="cp-btn-cyan full-w" onclick="openPillarModal(1)">DETAILS</button>
         </div>
       </article>
@@ -166,10 +167,10 @@
       <article class="cp-poster p-3">
         <div class="poster-top">
           <span class="poster-badge">TOPIC 03</span>
-          <h3>AD SCAMS</h3>
+          <h3>SOCIAL MEDIA SAFETY & DIGITAL ETHICS</h3>
         </div>
         <div class="poster-bottom">
-          <p>Avoid clickbait traps, fake alerts, and scam pop-ups.</p>
+          <p>Manage oversharing risks, cyberbullying, and responsible digital citizenship.</p>
           <button class="cp-btn-cyan full-w" onclick="openPillarModal(2)">DETAILS</button>
         </div>
       </article>
@@ -177,11 +178,22 @@
       <article class="cp-poster p-4">
         <div class="poster-top">
           <span class="poster-badge">TOPIC 04</span>
-          <h3>WEB PRIVACY</h3>
+          <h3>DATA PRIVACY & R.A. 10173</h3>
         </div>
         <div class="poster-bottom">
-          <p>Use VPNs, ad blockers, and privacy settings effectively.</p>
+          <p>Understand digital footprints and your rights under the Philippine Data Privacy Act of 2012.</p>
           <button class="cp-btn-cyan full-w" onclick="openPillarModal(3)">DETAILS</button>
+        </div>
+      </article>
+
+      <article class="cp-poster p-5">
+        <div class="poster-top">
+          <span class="poster-badge">TOPIC 05</span>
+          <h3>ONLINE GAMING SAFETY</h3>
+        </div>
+        <div class="poster-bottom">
+          <p>Spot fake top-up sites, account-stealing cheat links, and online gambling traps.</p>
+          <button class="cp-btn-cyan full-w" onclick="openPillarModal(4)">DETAILS</button>
         </div>
       </article>
     </div>
@@ -263,19 +275,16 @@
 
   <script src="js/landing.js"></script>
   <script>
-    // Automatically switch navbar & hero button if user is already logged in
     (function syncNavAuthState() {
+      const adminToken = sessionStorage.getItem('webrpg_admin_token');
+      const learnerToken = localStorage.getItem('token');
       const role = localStorage.getItem('role');
-      const token = localStorage.getItem('token') || sessionStorage.getItem('webrpg_admin_token');
       const navLink = document.getElementById('nav-auth-link');
-      const heroBtn = document.getElementById('hero-auth-btn');
 
-      if (token && (role === 'admin' || sessionStorage.getItem('webrpg_admin_token'))) {
+      if (adminToken) {
         if (navLink) { navLink.textContent = 'ADMIN CONSOLE'; navLink.href = 'admin.html'; }
-        if (heroBtn) { heroBtn.textContent = 'OPEN ADMIN CONSOLE'; heroBtn.href = 'admin.html'; }
-      } else if (token && role === 'learner') {
+      } else if (learnerToken && role === 'learner') {
         if (navLink) { navLink.textContent = 'DASHBOARD'; navLink.href = 'player-dashboard.html'; }
-        if (heroBtn) { heroBtn.textContent = 'OPEN DASHBOARD'; heroBtn.href = 'player-dashboard.html'; }
       }
     })();
   </script>
