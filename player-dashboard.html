@@ -5,690 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WEBRPG! // Account Center</title>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --cyan-light: #8CEEF6;
-      --cyan: #4AD8F0;
-      --blue: #2696E8;
-      --navy-void: #080B1A;
-      --navy-panel: #101630;
-      --navy-card: #151D40;
-      --purple: #8B4DF2;
-      --magenta: #C84BF2;
-      --green: #3EF2A8;
-      --red: #FF2A6D;
-      --text: #EDE9F7;
-      --muted: #8E9CC4;
-      --border: rgba(74, 216, 240, 0.22);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    @keyframes cpCardReveal {
-      from {
-        opacity: 0;
-        transform: translateY(12px) scale(0.985);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    body {
-      background-color: var(--navy-void);
-      background-image:
-        radial-gradient(rgba(74, 216, 240, 0.08) 1px, transparent 1px),
-        radial-gradient(circle at 85% 10%, rgba(200, 75, 242, 0.14), transparent 35%),
-        radial-gradient(circle at 10% 90%, rgba(74, 216, 240, 0.12), transparent 40%);
-      background-size: 24px 24px, 100% 100%, 100% 100%;
-      color: var(--text);
-      font-family: 'Rajdhani', sans-serif;
-      min-height: 100vh;
-      visibility: hidden;
-      overflow-x: hidden;
-    }
-
-    /* TOP BAR */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(8, 11, 26, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 32px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-    }
-
-    .brand-logo {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 1.35rem;
-      font-weight: 900;
-      color: var(--navy-void);
-      background: var(--cyan-light);
-      padding: 4px 12px;
-      letter-spacing: 2px;
-      text-decoration: none;
-      text-shadow: 2px 2px 0px var(--magenta);
-      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
-    }
-    .brand-logo span { color: var(--purple); }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .user-chip {
-      font-size: 0.92rem;
-      color: var(--cyan-light);
-      font-weight: 600;
-    }
-
-    .btn-signout {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 1.2px;
-      padding: 8px 14px;
-      border: 1px solid rgba(255, 42, 109, 0.55);
-      background: rgba(255, 42, 109, 0.1);
-      color: #ff85a9;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .btn-signout:hover {
-      background: var(--red);
-      color: #fff;
-    }
-
-    /* SHELL */
-    .shell {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 36px 24px 56px;
-    }
-
-    .page-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 28px;
-      flex-wrap: wrap;
-    }
-
-    .page-header h1 {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 1.75rem;
-      letter-spacing: 1.5px;
-      color: #fff;
-    }
-
-    .id-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--navy-panel);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.76rem;
-      letter-spacing: 1px;
-      color: var(--cyan-light);
-    }
-
-    .copy-btn {
-      background: none;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.7rem;
-      padding: 2px 6px;
-      border-left: 1px solid var(--border);
-    }
-    .copy-btn:hover { color: var(--cyan-light); }
-
-    /* TWO-COLUMN ACCOUNT CENTER LAYOUT */
-    .layout {
-      display: grid;
-      grid-template-columns: 240px 1fr;
-      gap: 28px;
-      align-items: start;
-    }
-    .layout > div,
-    .content-pane,
-    .ac-card {
-      min-width: 0;
-    }
-
-    /* LEFT SIDEBAR */
-    .sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      position: sticky;
-      top: 84px;
-    }
-
-    .side-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--muted);
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      padding: 12px 16px;
-      cursor: pointer;
-      transition: 0.2s;
-      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-    }
-
-    .side-item:hover {
-      color: var(--text);
-      background: rgba(74, 216, 240, 0.06);
-    }
-
-    .side-item.active {
-      color: var(--cyan-light);
-      background: rgba(74, 216, 240, 0.14);
-      border-color: rgba(74, 216, 240, 0.35);
-    }
-
-    .side-dot {
-      width: 8px;
-      height: 8px;
-      background: var(--muted);
-      transform: rotate(45deg);
-      flex-shrink: 0;
-    }
-    .side-item.active .side-dot {
-      background: var(--cyan-light);
-      box-shadow: 0 0 8px var(--cyan);
-    }
-
-    /* RIGHT CONTENT AREA */
-    .content-pane { display: none; flex-direction: column; gap: 20px; }
-    .content-pane.active { display: flex; }
-
-    .ac-card {
-      background: rgba(16, 22, 48, 0.9);
-      border: 1px solid var(--border);
-      padding: 24px 26px;
-      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-      animation: cpCardReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-      transition: border-color 0.22s ease, box-shadow 0.22s ease;
-    }
-    .ac-card:hover {
-      border-color: rgba(74, 216, 240, 0.45);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 16px rgba(74, 216, 240, 0.12);
-    }
-
-    .ac-card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(74, 216, 240, 0.14);
-    }
-
-    .ac-card-head h2 {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.95rem;
-      letter-spacing: 1.5px;
-      color: #fff;
-    }
-
-    .manage-link {
-      background: none;
-      border: none;
-      color: var(--cyan);
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      cursor: pointer;
-      transition: color 0.2s;
-    }
-    .manage-link:hover { color: var(--cyan-light); }
-
-    /* KEY-VALUE ROWS */
-    .kv-list { display: flex; flex-direction: column; }
-
-    .kv-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 15px 0;
-      border-bottom: 1px solid rgba(74, 216, 240, 0.1);
-    }
-    .kv-row:last-child { border-bottom: none; padding-bottom: 4px; }
-
-    .kv-label {
-      color: var(--muted);
-      font-size: 1rem;
-      font-weight: 600;
-    }
-
-    .kv-value {
-      color: #fff;
-      font-size: 1.02rem;
-      font-weight: 700;
-      text-align: right;
-      word-break: break-word;
-      overflow-wrap: anywhere;
-    }
-
-    /* COMPACT STATS STRIP */
-    .stats-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .stat-tile {
-      background: var(--navy-void);
-      border-left: 3px solid var(--cyan);
-      padding: 12px 14px;
-    }
-
-    .stat-tile strong {
-      display: block;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 1.25rem;
-      color: #fff;
-    }
-
-    .stat-tile span {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.65rem;
-      letter-spacing: 1px;
-      color: var(--muted);
-    }
-
-    .xp-track {
-      height: 8px;
-      background: var(--navy-void);
-      border: 1px solid var(--border);
-      overflow: hidden;
-      margin-top: 8px;
-    }
-    .xp-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--magenta));
-      transition: width 0.5s ease;
-    }
-
-    /* FORMS */
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0 16px;
-    }
-
-    .cp-label {
-      display: block;
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 1.2px;
-      color: var(--cyan-light);
-      margin-bottom: 6px;
-    }
-
-    .cp-input {
-      width: 100%;
-      background: var(--navy-void);
-      border: 1px solid var(--blue);
-      color: #fff;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 1.02rem;
-      padding: 11px 14px;
-      margin-bottom: 16px;
-      outline: none;
-    }
-    .cp-input:focus {
-      border-color: var(--cyan-light);
-      box-shadow: 0 0 10px rgba(74, 216, 240, 0.25);
-    }
-    .cp-input:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-      border-color: rgba(74, 216, 240, 0.2);
-    }
-
-    .btn-primary {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      padding: 12px 24px;
-      border: none;
-      cursor: pointer;
-      color: #fff;
-      background: linear-gradient(90deg, var(--magenta), var(--purple));
-      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
-      transition: 0.2s;
-    }
-    .btn-primary:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 0 16px rgba(200, 75, 242, 0.45);
-    }
-
-    .status-banner {
-      display: none;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      margin-bottom: 16px;
-    }
-    .status-banner.err { display: block; background: rgba(255, 42, 109, 0.14); border-left: 3px solid var(--red); color: #ff85a9; }
-    .status-banner.ok  { display: block; background: rgba(62, 242, 168, 0.14); border-left: 3px solid var(--green); color: var(--green); }
-
-    /* MODULES & TABLE */
-    .modules-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-    }
-
-    .module-card {
-      background: var(--navy-void);
-      border: 1px solid var(--border);
-      border-top: 2px solid var(--cyan);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .module-card:hover { transform: translateY(-3px); border-color: var(--cyan-light); }
-    .module-card.cleared { border-top-color: var(--green); }
-
-    .module-top {
-      display: flex;
-      justify-content: space-between;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.68rem;
-      letter-spacing: 1px;
-    }
-    .module-status { color: var(--magenta); font-weight: 700; }
-    .module-card.cleared .module-status { color: var(--green); }
-    .module-score { color: var(--cyan-light); font-weight: 700; }
-    .module-card h4 { font-family: 'Orbitron', sans-serif; font-size: 0.88rem; color: #fff; line-height: 1.35; }
-
-    .table-wrap { overflow-x: auto; }
-    .cp-table { width: 100%; border-collapse: collapse; }
-    .cp-table th, .cp-table td {
-      padding: 12px 10px;
-      text-align: left;
-      border-bottom: 1px solid rgba(74, 216, 240, 0.12);
-      font-size: 0.96rem;
-    }
-    .cp-table th {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.7rem;
-      letter-spacing: 1.2px;
-      color: var(--cyan);
-    }
-    .pill-pass { color: var(--green); font-family: 'Orbitron', sans-serif; font-size: 0.74rem; font-weight: 700; }
-    .pill-fail { color: var(--red); font-family: 'Orbitron', sans-serif; font-size: 0.74rem; font-weight: 700; }
-
-    /* MOBILE HOYOVERSE-STYLE OVERLAY NAV & ANIMATED DRAWER */
-    .mobile-menu-btn {
-      display: none;
-      flex-direction: column;
-      justify-content: center;
-      gap: 6px;
-      width: 36px;
-      height: 36px;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      padding: 4px;
-    }
-    .mobile-menu-btn span {
-      display: block;
-      width: 22px;
-      height: 2px;
-      background: var(--cyan-light);
-    }
-
-    .mobile-nav-dropdown {
-      display: none;
-      position: sticky;
-      top: 57px;
-      z-index: 29;
-      background: rgba(16, 22, 48, 0.98);
-      border-bottom: 1px solid var(--border);
-    }
-    .mobile-nav-trigger {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 18px;
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 1.08rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .mobile-nav-chevron {
-      color: var(--cyan-light);
-      transition: transform 0.22s ease;
-      font-size: 0.95rem;
-    }
-    .mobile-nav-dropdown.open .mobile-nav-chevron { transform: rotate(180deg); }
-
-    .mobile-nav-list {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      z-index: 35;
-      display: flex;
-      flex-direction: column;
-      background: rgba(8, 11, 26, 0.98);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--cyan);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
-      padding: 6px 0 12px;
-      opacity: 0;
-      transform: translateY(-10px);
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s;
-    }
-    .mobile-nav-dropdown.open .mobile-nav-list {
-      opacity: 1;
-      transform: translateY(0);
-      visibility: visible;
-      pointer-events: auto;
-    }
-
-    .mobile-nav-opt {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      padding: 13px 20px;
-      color: var(--muted);
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: color 0.18s ease, background 0.18s ease;
-    }
-    .mobile-nav-opt:hover { background: rgba(74, 216, 240, 0.08); color: #fff; }
-    .mobile-nav-opt.active { color: var(--cyan-light); }
-
-    /* ANIMATED FULL-SCREEN ACCOUNT DRAWER */
-    .mobile-drawer {
-      display: flex;
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(8, 11, 26, 0.98);
-      backdrop-filter: blur(12px);
-      flex-direction: column;
-      opacity: 0;
-      transform: translateX(100%);
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s;
-    }
-    .mobile-drawer.open {
-      opacity: 1;
-      transform: translateX(0);
-      visibility: visible;
-      pointer-events: auto;
-    }
-    .drawer-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-    }
-    .drawer-close {
-      background: none;
-      border: none;
-      color: var(--cyan-light);
-      font-size: 1.6rem;
-      line-height: 1;
-      cursor: pointer;
-      padding: 4px 8px;
-    }
-    .drawer-body { padding: 22px 20px; display: flex; flex-direction: column; gap: 18px; }
-    .drawer-email { font-size: 1.08rem; font-weight: 700; color: #fff; word-break: break-all; }
-    .drawer-action {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: none;
-      border: none;
-      color: #ff85a9;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 1.08rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 6px 0;
-      text-align: left;
-    }
-    .drawer-divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
-    .drawer-link {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 1.05rem;
-      font-weight: 600;
-    }
-
-    /* LAPTOP (1025px – 1366px) */
-    @media (max-width: 1366px) {
-      .shell { max-width: 1040px; padding: 28px 22px 48px; }
-      .layout { grid-template-columns: 220px 1fr; gap: 22px; }
-    }
-
-    /* TABLET (641px – 1024px) */
-    @media (max-width: 1024px) {
-      .layout { grid-template-columns: 1fr; gap: 18px; }
-      .topbar { padding: 12px 20px; }
-      .topbar-right { display: none; }
-      .mobile-menu-btn { display: flex; }
-      .mobile-nav-dropdown { display: block; }
-      .sidebar { display: none; }
-      .page-header h1 { display: none; }
-      .page-header { margin-bottom: 16px; }
-      .shell { padding: 18px 20px 44px; }
-      .stats-strip { grid-template-columns: 1fr 1fr; }
-    }
-
-    /* MOBILE (<= 640px) */
-    @media (max-width: 640px) {
-      .topbar { padding: 12px 16px; }
-      .topbar-left { gap: 12px; }
-      .brand-logo { font-size: 1.1rem; padding: 4px 10px; }
-      .mobile-nav-dropdown { top: 53px; }
-      .shell { padding: 14px 14px 36px; }
-      .ac-card { padding: 16px; }
-      .form-grid { grid-template-columns: 1fr; }
-      .kv-row {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 4px;
-        padding: 12px 0;
-      }
-      .kv-value { text-align: left; }
-      .modules-grid { grid-template-columns: 1fr; }
-      .btn-primary { width: 100%; }
-    }
-
-    /* MOBILE LANDSCAPE */
-    @media (max-height: 500px) and (orientation: landscape) {
-      .topbar, .mobile-nav-dropdown { position: static; }
-      .shell { padding: 14px 16px 28px; }
-    }
-
-    .table-wrap { overflow-x: visible; }
-    .cp-table { display: block; width: 100%; }
-    .cp-table thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    .cp-table tbody { display: flex; flex-direction: column; gap: 10px; }
-    .cp-table tbody tr {
-      display: flex;
-      flex-direction: column;
-      background: var(--navy-void);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--cyan);
-      padding: 10px 12px;
-    }
-    .cp-table tbody td {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 6px 0;
-      text-align: right;
-      overflow-wrap: anywhere;
-    }
-    .cp-table tbody td:last-child { border-bottom: none; }
-    .cp-table tbody td::before {
-      content: attr(data-label);
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.62rem;
-      color: var(--cyan);
-      text-align: left;
-      flex-shrink: 0;
-    }
-  </style>
+  <link rel="stylesheet" href="css/player-dashboard.css?v=1" />
 </head>
 <body>
 
@@ -700,12 +17,11 @@
       <span id="top-email" class="user-chip">—</span>
       <button type="button" class="btn-signout" onclick="logoutPlayer()">SIGN OUT</button>
     </div>
-    <button type="button" class="mobile-menu-btn" onclick="togglePlayerDrawer()" aria-label="Open menu">
+    <button type="button" class="mobile-menu-btn" onclick="togglePlayerDrawer()" aria-label="Menu">
       <span></span><span></span>
     </button>
   </header>
 
-  <!-- MOBILE COLLAPSIBLE SECTION DROPDOWN -->
   <div id="mobile-nav-dropdown" class="mobile-nav-dropdown">
     <button type="button" class="mobile-nav-trigger" onclick="togglePlayerNavDropdown()">
       <span id="mobile-nav-label">Account Overview</span>
@@ -719,7 +35,6 @@
     </div>
   </div>
 
-  <!-- MOBILE FULL-SCREEN ACCOUNT DRAWER -->
   <div id="player-mobile-drawer" class="mobile-drawer">
     <div class="drawer-head">
       <a href="index.html" class="brand-logo">WEBRPG<span>!</span></a>
@@ -742,7 +57,6 @@
     </div>
 
     <div class="layout">
-      <!-- LEFT SIDEBAR (DESKTOP) -->
       <aside class="sidebar">
         <button type="button" class="side-item active" data-pane="overview" onclick="switchPane('overview')">
           <span class="side-dot"></span> Account Overview
@@ -754,13 +68,11 @@
           <span class="side-dot"></span> Password and Security
         </button>
         <button type="button" class="side-item" data-pane="progress" onclick="switchPane('progress')">
-          <span class="side-dot"></span> Modules & Progress
+          <span class="side-dot"></span> Modules &amp; Progress
         </button>
       </aside>
 
-      <!-- RIGHT CONTENT -->
       <div>
-        <!-- PANE 1: ACCOUNT OVERVIEW -->
         <section id="pane-overview" class="content-pane active">
           <div class="ac-card">
             <div class="ac-card-head">
@@ -803,7 +115,7 @@
               </div>
               <div class="kv-row">
                 <span class="kv-label">Account Role</span>
-                <span class="kv-value" style="color:var(--cyan-light);">LEARNER</span>
+                <span class="kv-value kv-role">LEARNER</span>
               </div>
             </div>
           </div>
@@ -831,7 +143,7 @@
                 <span>CLEARED</span>
               </div>
             </div>
-            <div style="display:flex; justify-content:space-between; font-family:'Orbitron',sans-serif; font-size:0.7rem; color:var(--cyan-light);">
+            <div class="xp-meta">
               <span>NEXT LEVEL</span>
               <span id="st-xp-next">0 / 500 XP</span>
             </div>
@@ -839,7 +151,6 @@
           </div>
         </section>
 
-        <!-- PANE 2: PERSONAL INFORMATION (EDITABLE) -->
         <section id="pane-personal" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
@@ -851,11 +162,11 @@
             <form onsubmit="saveProfile(event)">
               <div class="form-grid">
                 <div>
-                  <label class="cp-label">USERNAME (LOCKED)</label>
+                  <label class="cp-label">USERNAME</label>
                   <input type="text" id="set-username" class="cp-input" disabled />
                 </div>
                 <div>
-                  <label class="cp-label">EMAIL ADDRESS (LOCKED)</label>
+                  <label class="cp-label">EMAIL ADDRESS</label>
                   <input type="email" id="set-email" class="cp-input" disabled />
                 </div>
               </div>
@@ -891,7 +202,6 @@
           </div>
         </section>
 
-        <!-- PANE 3: PASSWORD AND SECURITY -->
         <section id="pane-security" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
@@ -900,7 +210,7 @@
 
             <div id="password-msg" class="status-banner"></div>
 
-            <form id="password-form" onsubmit="savePassword(event)" style="max-width: 460px;">
+            <form id="password-form" class="password-form" onsubmit="savePassword(event)">
               <label class="cp-label">CURRENT PASSWORD</label>
               <input type="password" id="set-cur-pass" class="cp-input" required />
 
@@ -915,12 +225,11 @@
           </div>
         </section>
 
-        <!-- PANE 4: MODULES & PROGRESS -->
         <section id="pane-progress" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
               <h2>MODULES</h2>
-              <span style="font-family:'Orbitron',sans-serif; font-size:0.7rem; color:var(--muted);">PASSING: 75%</span>
+              <span class="head-meta">PASSING: 75%</span>
             </div>
             <div id="modules-container" class="modules-grid"></div>
           </div>
@@ -1005,11 +314,11 @@
     }
 
     function formatSex(val) {
-    const normalized = String(val || '').toLowerCase();
-    if (normalized === 'male') return 'Male';
-    if (normalized === 'female') return 'Female';
-    return 'Prefer not to say';
-  }
+      const normalized = String(val || '').toLowerCase();
+      if (normalized === 'male') return 'Male';
+      if (normalized === 'female') return 'Female';
+      return 'Prefer not to say';
+    }
 
     async function loadPlayerDashboard() {
       if (!userId || !token) return;
