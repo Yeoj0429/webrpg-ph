@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WEBRPG! // Admin Console</title>
+  <title>WEBRPG! // Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/admin.css" />
 </head>
@@ -17,12 +17,11 @@
       </div>
       <button type="button" class="btn-signout" onclick="logoutAdmin()">SIGN OUT</button>
     </div>
-    <button type="button" class="mobile-menu-btn" onclick="toggleAdminDrawer()" aria-label="Open menu">
+    <button type="button" class="mobile-menu-btn" onclick="toggleAdminDrawer()" aria-label="Menu">
       <span></span><span></span>
     </button>
   </header>
 
-  <!-- MOBILE SECTION DROPDOWN -->
   <div id="admin-nav-dropdown" class="mobile-nav-dropdown">
     <button type="button" class="mobile-nav-trigger" onclick="toggleAdminNavDropdown()">
       <span id="mobile-admin-nav-label">Dashboard</span>
@@ -30,16 +29,15 @@
     </button>
     <div class="mobile-nav-list">
       <button type="button" class="mobile-nav-opt active" data-view="dashboard" onclick="navigateAdminView('dashboard')">Dashboard</button>
-      <button type="button" class="mobile-nav-opt" data-view="analytics" onclick="navigateAdminView('analytics')">Item Analysis &amp; Telemetry</button>
-      <button type="button" class="mobile-nav-opt" data-view="lessons" onclick="navigateAdminView('lessons')">Lesson Modules</button>
-      <button type="button" class="mobile-nav-opt" data-view="quizzes" onclick="navigateAdminView('quizzes')">Quiz Matrix</button>
-      <button type="button" class="mobile-nav-opt" data-view="npcs" onclick="navigateAdminView('npcs')">NPC Scenarios</button>
-      <button type="button" class="mobile-nav-opt" data-view="rewards" onclick="navigateAdminView('rewards')">Rewards Catalog</button>
-      <button type="button" class="mobile-nav-opt" data-view="users" onclick="navigateAdminView('users')">Users Management</button>
+      <button type="button" class="mobile-nav-opt" data-view="analytics" onclick="navigateAdminView('analytics')">Item Analysis</button>
+      <button type="button" class="mobile-nav-opt" data-view="lessons" onclick="navigateAdminView('lessons')">Lessons</button>
+      <button type="button" class="mobile-nav-opt" data-view="quizzes" onclick="navigateAdminView('quizzes')">Quizzes</button>
+      <button type="button" class="mobile-nav-opt" data-view="npcs" onclick="navigateAdminView('npcs')">NPCs</button>
+      <button type="button" class="mobile-nav-opt" data-view="rewards" onclick="navigateAdminView('rewards')">Rewards</button>
+      <button type="button" class="mobile-nav-opt" data-view="users" onclick="navigateAdminView('users')">Users</button>
     </div>
   </div>
 
-  <!-- MOBILE SLIDE-OUT DRAWER -->
   <div id="admin-mobile-drawer" class="mobile-drawer">
     <div class="drawer-head">
       <a href="index.html" class="brand-logo">WEBRPG<span>!</span></a>
@@ -55,7 +53,7 @@
 
   <div class="shell">
     <div class="page-header">
-      <h1 id="workspace-title">DASHBOARD OVERVIEW</h1>
+      <h1 id="workspace-title">DASHBOARD</h1>
       <div id="topbar-actions" class="topbar-right"></div>
     </div>
 
@@ -68,62 +66,56 @@
           <span class="side-dot"></span> Item Analysis
         </button>
         <button type="button" class="side-link" data-view="lessons" onclick="navigateAdminView('lessons')">
-          <span class="side-dot"></span> Lesson Modules
+          <span class="side-dot"></span> Lessons
         </button>
         <button type="button" class="side-link" data-view="quizzes" onclick="navigateAdminView('quizzes')">
-          <span class="side-dot"></span> Quiz Matrix
+          <span class="side-dot"></span> Quizzes
         </button>
         <button type="button" class="side-link" data-view="npcs" onclick="navigateAdminView('npcs')">
-          <span class="side-dot"></span> NPC Scenarios
+          <span class="side-dot"></span> NPCs
         </button>
         <button type="button" class="side-link" data-view="rewards" onclick="navigateAdminView('rewards')">
-          <span class="side-dot"></span> Rewards Catalog
+          <span class="side-dot"></span> Rewards
         </button>
         <button type="button" class="side-link" data-view="users" onclick="navigateAdminView('users')">
-          <span class="side-dot"></span> Users Management
+          <span class="side-dot"></span> Users
         </button>
       </aside>
 
       <main>
-        <!-- VIEW 1: NON-GRAPHIC DASHBOARD OVERVIEW -->
+        <!-- DASHBOARD -->
         <div id="view-dashboard" class="view-window active">
           <section class="kpi-strip">
             <div class="kpi-card">
-              <span class="kpi-label">REGISTERED LEARNERS</span>
+              <span class="kpi-label">LEARNERS</span>
               <strong id="kpi-learners" class="kpi-value">0</strong>
-              <span class="kpi-sub">Active Valenzuela Cohort</span>
             </div>
             <div class="kpi-card accent-green">
-              <span class="kpi-label">AVG LESSON PASS RATE</span>
+              <span class="kpi-label">PASS RATE</span>
               <strong id="kpi-pass-rate" class="kpi-value">0%</strong>
-              <span id="kpi-top-lesson" class="kpi-sub">75% MST 4 Passing Standard</span>
             </div>
             <div class="kpi-card accent-magenta">
-              <span class="kpi-label">CYBER-SCANNER ACCURACY</span>
+              <span class="kpi-label">SCANNER ACCURACY</span>
               <strong id="kpi-social-acc" class="kpi-value">0%</strong>
-              <span id="kpi-social-count" class="kpi-sub">0 Social Eng. Decisions</span>
             </div>
             <div class="kpi-card accent-purple">
               <span class="kpi-label">ASSESSMENTS</span>
               <strong id="kpi-assessments" class="kpi-value">0</strong>
-              <span id="kpi-assessments-sub" class="kpi-sub">Pre, Missions &amp; Post</span>
             </div>
             <div class="kpi-card accent-blue">
-              <span class="kpi-label">QUESTION BANK</span>
+              <span class="kpi-label">QUESTIONS</span>
               <strong id="kpi-questions" class="kpi-value">0</strong>
-              <span id="kpi-questions-sub" class="kpi-sub">Active Quiz Prompts</span>
             </div>
             <div class="kpi-card accent-amber">
-              <span class="kpi-label">TOTAL MODULE XP</span>
+              <span class="kpi-label">TOTAL XP</span>
               <strong id="kpi-total-xp" class="kpi-value">0 XP</strong>
-              <span id="kpi-modules-sub" class="kpi-sub">0 Modules Active</span>
             </div>
           </section>
 
           <section class="cp-panel">
             <div class="panel-header wrap-header">
-              <h3>LESSON PERFORMANCE SUMMARY</h3>
-              <button type="button" class="cp-notch-btn cyan-btn sm" onclick="navigateAdminView('lessons')">MANAGE LESSONS</button>
+              <h3>LESSONS</h3>
+              <button type="button" class="cp-notch-btn cyan-btn sm" onclick="navigateAdminView('lessons')">MANAGE</button>
             </div>
             <div class="table-scroll">
               <table class="cp-data-table">
@@ -131,16 +123,16 @@
                   <tr>
                     <th>ID</th>
                     <th>SECTOR</th>
-                    <th>LESSON TITLE</th>
-                    <th>MST 4 WEEKS</th>
+                    <th>TITLE</th>
+                    <th>WEEKS</th>
                     <th>ATTEMPTS</th>
-                    <th>QUIZ AVG</th>
-                    <th>PASS RATE</th>
+                    <th>AVG</th>
+                    <th>PASS</th>
                     <th>ACTION</th>
                   </tr>
                 </thead>
                 <tbody id="dashboard-lessons-tbody">
-                  <tr><td colspan="8" style="text-align:center; color:var(--muted);">Loading lessons...</td></tr>
+                  <tr><td colspan="8" style="text-align:center; color:var(--muted);">Loading...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -149,16 +141,15 @@
           <section class="two-col-grid">
             <div class="cp-panel">
               <div class="panel-header">
-                <h3>ASSESSMENT BENCHMARK</h3>
-                <span class="panel-meta">STANDARD: 75%</span>
+                <h3>SCORES</h3>
               </div>
               <div class="table-scroll">
                 <table class="cp-data-table">
                   <thead>
                     <tr>
                       <th>CATEGORY</th>
-                      <th>AVG SCORE</th>
-                      <th>BENCHMARK</th>
+                      <th>AVG</th>
+                      <th>STATUS</th>
                     </tr>
                   </thead>
                   <tbody id="dashboard-scores-tbody"></tbody>
@@ -168,17 +159,16 @@
 
             <div class="cp-panel">
               <div class="panel-header">
-                <h3>LEARNER AGE DEMOGRAPHICS</h3>
-                <span class="panel-meta">TABULAR SUMMARY</span>
+                <h3>AGE GROUPS</h3>
               </div>
               <div class="table-scroll">
                 <table class="cp-data-table">
                   <thead>
                     <tr>
-                      <th>AGE GROUP</th>
-                      <th>LEARNERS</th>
+                      <th>GROUP</th>
+                      <th>COUNT</th>
                       <th>SHARE</th>
-                      <th>AVG SCORE</th>
+                      <th>AVG</th>
                     </tr>
                   </thead>
                   <tbody id="dashboard-age-tbody"></tbody>
@@ -189,16 +179,16 @@
 
           <section class="cp-panel">
             <div class="panel-header wrap-header">
-              <h3>RECENT QUIZ QUESTIONS</h3>
-              <button type="button" class="cp-notch-btn magenta-btn sm" onclick="navigateAdminView('quizzes')">OPEN QUIZ MATRIX</button>
+              <h3>RECENT QUESTIONS</h3>
+              <button type="button" class="cp-notch-btn magenta-btn sm" onclick="navigateAdminView('quizzes')">OPEN</button>
             </div>
             <div class="table-scroll">
               <table class="cp-data-table">
                 <thead>
                   <tr>
-                    <th>ORDER</th>
+                    <th>#</th>
                     <th>QUESTION</th>
-                    <th>CORRECT ANSWER</th>
+                    <th>ANSWER</th>
                     <th>ACTION</th>
                   </tr>
                 </thead>
@@ -208,21 +198,21 @@
           </section>
         </div>
 
-        <!-- VIEW 2: NON-GRAPHIC ITEM ANALYSIS & TELEMETRY -->
+        <!-- ITEM ANALYSIS -->
         <div id="view-analytics" class="view-window">
           <div class="cp-panel">
             <div class="panel-header wrap-header">
-              <h3>QUIZ ITEM ANALYSIS (DIFFICULTY AUDIT)</h3>
+              <h3>ITEM ANALYSIS</h3>
               <div class="table-filters">
                 <select id="filter-item-flag" class="cp-select" onchange="renderItemAnalysisTable()">
-                  <option value="all">All Statuses</option>
-                  <option value="NEEDS REVIEW">Needs Review (≥ 40% Miss)</option>
+                  <option value="all">All Status</option>
+                  <option value="NEEDS REVIEW">Needs Review</option>
                   <option value="ON TRACK">On Track</option>
                   <option value="UNANSWERED">Unanswered</option>
                 </select>
                 <div class="search-box">
                   <span>⌕</span>
-                  <input type="text" id="item-analysis-search" placeholder="Filter question or lesson..." oninput="renderItemAnalysisTable()" />
+                  <input type="text" id="item-analysis-search" placeholder="Search..." oninput="renderItemAnalysisTable()" />
                 </div>
               </div>
             </div>
@@ -230,18 +220,18 @@
               <table class="cp-data-table">
                 <thead>
                   <tr>
-                    <th>Q#</th>
+                    <th>ID</th>
                     <th>LESSON</th>
                     <th>TYPE</th>
-                    <th>QUESTION PROMPT</th>
-                    <th>CORRECT</th>
+                    <th>QUESTION</th>
+                    <th>RIGHT</th>
                     <th>WRONG</th>
-                    <th>MISS RATE</th>
+                    <th>MISS</th>
                     <th>STATUS</th>
                   </tr>
                 </thead>
                 <tbody id="item-analysis-tbody">
-                  <tr><td colspan="8" style="text-align:center; color:var(--muted);">Loading item analysis...</td></tr>
+                  <tr><td colspan="8" style="text-align:center; color:var(--muted);">Loading...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -249,8 +239,7 @@
 
           <div class="cp-panel">
             <div class="panel-header">
-              <h3>MST 4 &amp; DICT LESSON TELEMETRY</h3>
-              <span class="panel-meta">LIVE TIDB SUMMARY</span>
+              <h3>LESSON TELEMETRY</h3>
             </div>
             <div class="table-scroll">
               <table class="cp-data-table">
@@ -259,10 +248,10 @@
                     <th>ID</th>
                     <th>SECTOR</th>
                     <th>TITLE</th>
-                    <th>MST 4 WEEKS</th>
-                    <th>DICT COMPETENCY</th>
-                    <th>AVG QUIZ</th>
-                    <th>PASS RATE</th>
+                    <th>WEEKS</th>
+                    <th>COMPETENCY</th>
+                    <th>AVG</th>
+                    <th>PASS</th>
                     <th>XP</th>
                   </tr>
                 </thead>
@@ -272,43 +261,43 @@
           </div>
         </div>
 
-        <!-- VIEW 3: LESSON MODULES -->
+        <!-- LESSONS -->
         <div id="view-lessons" class="view-window">
           <div id="full-lessons-grid" class="lessons-card-grid"></div>
         </div>
 
-        <!-- VIEW 4: QUIZ MATRIX -->
+        <!-- QUIZZES -->
         <div id="view-quizzes" class="view-window">
           <div class="cp-panel">
             <div class="panel-header wrap-header">
               <div class="table-filters">
                 <select id="quiz-lesson-select" class="cp-select" onchange="loadAssessmentQuestions()"></select>
                 <select id="quiz-type-select" class="cp-select" onchange="loadAssessmentQuestions()">
-                  <option value="pre_test">Pre-Test (10 Qs)</option>
-                  <option value="mission_1">Mission 01 (5 Qs)</option>
-                  <option value="mission_2">Mission 02 (5 Qs)</option>
-                  <option value="mission_3">Mission 03 (5 Qs)</option>
-                  <option value="mission_4">Mission 04 (5 Qs)</option>
-                  <option value="mission_5">Mission 05 (5 Qs)</option>
-                  <option value="post_test">Post-Test (10 Qs)</option>
+                  <option value="pre_test">Pre-Test</option>
+                  <option value="mission_1">Mission 01</option>
+                  <option value="mission_2">Mission 02</option>
+                  <option value="mission_3">Mission 03</option>
+                  <option value="mission_4">Mission 04</option>
+                  <option value="mission_5">Mission 05</option>
+                  <option value="post_test">Post-Test</option>
                 </select>
               </div>
               <div class="table-filters">
                 <div class="search-box">
                   <span>⌕</span>
-                  <input type="text" id="question-search" placeholder="Search question..." oninput="renderQuestionTable()" />
+                  <input type="text" id="question-search" placeholder="Search..." oninput="renderQuestionTable()" />
                 </div>
-                <button type="button" class="cp-notch-btn magenta-btn sm" onclick="openAddQuestionModal()">+ NEW Q</button>
+                <button type="button" class="cp-notch-btn magenta-btn sm" onclick="openAddQuestionModal()">+ NEW</button>
               </div>
             </div>
             <div class="table-scroll">
               <table class="cp-data-table">
                 <thead>
                   <tr>
-                    <th>ORDER</th>
+                    <th>#</th>
                     <th>QUESTION</th>
-                    <th>CORRECT ANSWER</th>
-                    <th>POINTS</th>
+                    <th>ANSWER</th>
+                    <th>PTS</th>
                     <th>ACTION</th>
                   </tr>
                 </thead>
@@ -318,16 +307,16 @@
           </div>
         </div>
 
-        <!-- VIEW 5: SOCIAL ENGINEERING NPC SCENARIOS -->
+        <!-- NPCS -->
         <div id="view-npcs" class="view-window">
           <div class="cp-panel">
             <div class="panel-header wrap-header">
-              <h3>SOCIAL ENGINEERING NPC SCENARIOS</h3>
+              <h3>NPC SCENARIOS</h3>
               <div class="table-filters">
                 <select id="npc-lesson-filter" class="cp-select" onchange="renderNpcTable()">
                   <option value="all">All Lessons</option>
                 </select>
-                <button type="button" class="cp-notch-btn magenta-btn sm" onclick="openNpcModal()">+ NEW NPC</button>
+                <button type="button" class="cp-notch-btn magenta-btn sm" onclick="openNpcModal()">+ NEW</button>
               </div>
             </div>
             <div class="table-scroll">
@@ -336,36 +325,36 @@
                   <tr>
                     <th>ID</th>
                     <th>LESSON</th>
-                    <th>NPC NAME</th>
+                    <th>NAME</th>
                     <th>ROLE</th>
                     <th>TACTIC</th>
-                    <th>EXPECTED ACTION</th>
+                    <th>EXPECTED</th>
                     <th>XP</th>
                     <th>ACTION</th>
                   </tr>
                 </thead>
                 <tbody id="npcs-table-body">
-                  <tr><td colspan="8" style="text-align:center; color:var(--muted);">Loading NPC scenarios...</td></tr>
+                  <tr><td colspan="8" style="text-align:center; color:var(--muted);">Loading...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- VIEW 6: REWARDS CATALOG -->
+        <!-- REWARDS -->
         <div id="view-rewards" class="view-window">
           <div class="cp-panel">
             <div class="panel-header wrap-header">
-              <h3>GAMIFIED REWARDS CATALOG</h3>
+              <h3>REWARDS</h3>
               <div class="table-filters">
                 <select id="reward-type-filter" class="cp-select" onchange="renderRewardsTable()">
                   <option value="all">All Types</option>
-                  <option value="badge">Badges</option>
-                  <option value="title">Titles</option>
-                  <option value="cosmetic">Cosmetics</option>
-                  <option value="keycard">Keycards</option>
+                  <option value="badge">Badge</option>
+                  <option value="title">Title</option>
+                  <option value="cosmetic">Cosmetic</option>
+                  <option value="keycard">Keycard</option>
                 </select>
-                <button type="button" class="cp-notch-btn magenta-btn sm" onclick="openRewardModal()">+ NEW REWARD</button>
+                <button type="button" class="cp-notch-btn magenta-btn sm" onclick="openRewardModal()">+ NEW</button>
               </div>
             </div>
             <div class="table-scroll">
@@ -373,23 +362,23 @@
                 <thead>
                   <tr>
                     <th>CODE</th>
-                    <th>REWARD NAME</th>
+                    <th>NAME</th>
                     <th>TYPE</th>
-                    <th>LINKED LESSON</th>
-                    <th>UNLOCK RULE</th>
+                    <th>LESSON</th>
+                    <th>RULE</th>
                     <th>UNLOCKS</th>
                     <th>ACTION</th>
                   </tr>
                 </thead>
                 <tbody id="rewards-table-body">
-                  <tr><td colspan="7" style="text-align:center; color:var(--muted);">Loading rewards...</td></tr>
+                  <tr><td colspan="7" style="text-align:center; color:var(--muted);">Loading...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- VIEW 7: USERS MANAGEMENT (POWERED BY js/admin-users.js) -->
+        <!-- USERS -->
         <div id="view-users" class="view-window">
           <div class="cp-panel">
             <div class="panel-header wrap-header">
@@ -397,10 +386,10 @@
                 <select id="filter-user-role" class="cp-select">
                   <option value="all">All Roles</option>
                   <option value="learner">Learners</option>
-                  <option value="admin">Admins (ICTO)</option>
+                  <option value="admin">Admins</option>
                 </select>
                 <select id="filter-user-age" class="cp-select">
-                  <option value="all">All Age Brackets</option>
+                  <option value="all">All Ages</option>
                   <option value="13-15">13–15</option>
                   <option value="16-18">16–18</option>
                   <option value="19-21">19–21</option>
@@ -415,7 +404,7 @@
               <div class="table-filters">
                 <div class="search-box">
                   <span>⌕</span>
-                  <input type="text" id="user-search-input" placeholder="Search user or email..." />
+                  <input type="text" id="user-search-input" placeholder="Search..." />
                 </div>
                 <button type="button" id="btn-refresh-users" class="cp-notch-btn cyan-btn sm">↻ REFRESH</button>
               </div>
@@ -426,17 +415,17 @@
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th>USER / EMAIL</th>
+                    <th>USER</th>
                     <th>ROLE</th>
                     <th>AGE</th>
                     <th>LEVEL / XP</th>
-                    <th>AVG SCORE</th>
+                    <th>AVG</th>
                     <th>STATUS</th>
                     <th>ACTION</th>
                   </tr>
                 </thead>
                 <tbody id="users-table-body">
-                  <tr><td colspan="8" style="text-align:center; padding:20px;">Loading users...</td></tr>
+                  <tr><td colspan="8" style="text-align:center; padding:20px;">Loading...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -449,7 +438,7 @@
   <!-- LESSON MODAL -->
   <div id="lesson-modal" class="cp-modal hidden" onclick="if(event.target===this) closeLessonModal()">
     <div class="cp-modal-box">
-      <div class="cp-modal-tag" id="modal-lesson-tag">MODULE</div>
+      <div class="cp-modal-tag" id="modal-lesson-tag">LESSON</div>
       <h3 id="modal-lesson-heading">EDIT LESSON</h3>
       <input type="hidden" id="edit-lesson-id" />
 
@@ -458,23 +447,23 @@
 
       <div class="modal-two-col">
         <div>
-          <label>MST 4 WEEKS</label>
-          <input type="text" id="edit-lesson-weeks" class="cp-input" placeholder="e.g. Weeks 3-5" />
+          <label>WEEKS</label>
+          <input type="text" id="edit-lesson-weeks" class="cp-input" />
         </div>
         <div>
-          <label>XP REWARD</label>
+          <label>XP</label>
           <input type="number" id="edit-lesson-xp" class="cp-input" min="0" />
         </div>
       </div>
 
-      <label>DICT COMPETENCY</label>
-      <input type="text" id="edit-lesson-dict" class="cp-input" placeholder="e.g. Safe Browsing & URL Verification" />
+      <label>COMPETENCY</label>
+      <input type="text" id="edit-lesson-dict" class="cp-input" />
 
-      <label>LESSON CONTENT</label>
+      <label>CONTENT</label>
       <textarea id="edit-lesson-content" rows="3" class="cp-input"></textarea>
 
-      <label>3D MISSION BRIEF</label>
-      <textarea id="edit-lesson-brief" rows="2" class="cp-input" placeholder="Describe the Unity 3D task in this sector..."></textarea>
+      <label>3D BRIEF</label>
+      <textarea id="edit-lesson-brief" rows="2" class="cp-input"></textarea>
 
       <div class="cp-modal-actions">
         <button type="button" id="delete-lesson-btn" class="cp-notch-btn danger-btn" onclick="deleteLesson()">DELETE</button>
@@ -493,10 +482,10 @@
       <h3 id="modal-question-heading">EDIT QUESTION</h3>
       <input type="hidden" id="edit-question-index" />
 
-      <label>QUESTION PROMPT</label>
+      <label>QUESTION</label>
       <textarea id="edit-question-text" rows="3" class="cp-input"></textarea>
 
-      <label>CHOICES (SELECT CORRECT ANSWER)</label>
+      <label>CHOICES</label>
       <div id="modal-options-container" class="cp-options-stack"></div>
 
       <div class="cp-modal-actions">
@@ -509,36 +498,36 @@
     </div>
   </div>
 
-  <!-- NPC SCENARIO MODAL -->
+  <!-- NPC MODAL -->
   <div id="npc-modal" class="cp-modal hidden" onclick="if(event.target===this) closeNpcModal()">
     <div class="cp-modal-box">
-      <div class="cp-modal-tag" id="modal-npc-tag">SOCIAL ENGINEERING</div>
-      <h3 id="modal-npc-heading">ADD NPC SCENARIO</h3>
+      <div class="cp-modal-tag" id="modal-npc-tag">NPC</div>
+      <h3 id="modal-npc-heading">ADD NPC</h3>
       <input type="hidden" id="edit-npc-id" />
 
       <div class="modal-two-col">
         <div>
-          <label>LINKED LESSON</label>
+          <label>LESSON</label>
           <select id="edit-npc-lesson" class="cp-input"></select>
         </div>
         <div>
-          <label>NPC NAME</label>
-          <input type="text" id="edit-npc-name" class="cp-input" placeholder="e.g. Mod_Alex_Official" />
+          <label>NAME</label>
+          <input type="text" id="edit-npc-name" class="cp-input" />
         </div>
       </div>
 
       <div class="modal-two-col">
         <div>
-          <label>NPC ROLE</label>
+          <label>ROLE</label>
           <select id="edit-npc-impostor" class="cp-input">
-            <option value="1">Impostor (Threat)</option>
-            <option value="0">Verified Guide (Safe)</option>
+            <option value="1">Impostor</option>
+            <option value="0">Guide</option>
           </select>
         </div>
         <div>
-          <label>TACTIC TYPE</label>
+          <label>TACTIC</label>
           <select id="edit-npc-tactic" class="cp-input">
-            <option value="none">None (Legitimate)</option>
+            <option value="none">None</option>
             <option value="pretexting">Pretexting</option>
             <option value="ai_impersonation">AI Impersonation</option>
             <option value="false_authority">False Authority</option>
@@ -551,27 +540,27 @@
 
       <div class="modal-two-col">
         <div>
-          <label>EXPECTED PLAYER ACTION</label>
+          <label>ACTION</label>
           <select id="edit-npc-action" class="cp-input">
             <option value="report_block">Report &amp; Block</option>
-            <option value="verify_further">Verify Further</option>
+            <option value="verify_further">Verify</option>
             <option value="trust">Trust</option>
           </select>
         </div>
         <div>
-          <label>XP REWARD</label>
+          <label>XP</label>
           <input type="number" id="edit-npc-xp" class="cp-input" value="50" min="0" />
         </div>
       </div>
 
-      <label>DIALOGUE PROMPT</label>
-      <textarea id="edit-npc-dialogue" rows="3" class="cp-input" placeholder="What does this NPC say to the player?"></textarea>
+      <label>DIALOGUE</label>
+      <textarea id="edit-npc-dialogue" rows="3" class="cp-input"></textarea>
 
-      <label>CYBER-SCANNER RED FLAGS (ONE PER LINE)</label>
-      <textarea id="edit-npc-flags" rows="3" class="cp-input" placeholder="Unencrypted HTTP link&#10;Demands 6-digit OTP"></textarea>
+      <label>RED FLAGS</label>
+      <textarea id="edit-npc-flags" rows="3" class="cp-input"></textarea>
 
-      <label>BREACH DEBRIEF (FEEDBACK IF PLAYER FAILS)</label>
-      <textarea id="edit-npc-debrief" rows="2" class="cp-input" placeholder="Explain why this interaction is unsafe..."></textarea>
+      <label>DEBRIEF</label>
+      <textarea id="edit-npc-debrief" rows="2" class="cp-input"></textarea>
 
       <div class="cp-modal-actions">
         <button type="button" id="delete-npc-btn" class="cp-notch-btn danger-btn" onclick="deleteNpcScenario()">DELETE</button>
@@ -586,16 +575,16 @@
   <!-- REWARD MODAL -->
   <div id="reward-modal" class="cp-modal hidden" onclick="if(event.target===this) closeRewardModal()">
     <div class="cp-modal-box">
-      <div class="cp-modal-tag">GAMIFICATION</div>
+      <div class="cp-modal-tag">REWARD</div>
       <h3>ADD REWARD</h3>
 
       <div class="modal-two-col">
         <div>
-          <label>REWARD CODE (UNIQUE)</label>
-          <input type="text" id="new-reward-code" class="cp-input" placeholder="e.g. BADGE_SENTINEL" />
+          <label>CODE</label>
+          <input type="text" id="new-reward-code" class="cp-input" />
         </div>
         <div>
-          <label>REWARD TYPE</label>
+          <label>TYPE</label>
           <select id="new-reward-type" class="cp-input">
             <option value="badge">Badge</option>
             <option value="title">Title</option>
@@ -605,47 +594,47 @@
         </div>
       </div>
 
-      <label>REWARD NAME</label>
-      <input type="text" id="new-reward-name" class="cp-input" placeholder="e.g. Cyber Sentinel" />
+      <label>NAME</label>
+      <input type="text" id="new-reward-name" class="cp-input" />
 
-      <label>LINKED LESSON (OPTIONAL)</label>
+      <label>LESSON</label>
       <select id="new-reward-lesson" class="cp-input"></select>
 
       <label>UNLOCK RULE</label>
-      <input type="text" id="new-reward-rule" class="cp-input" placeholder="e.g. Score 75%+ in Sector 3 Post-Test" />
+      <input type="text" id="new-reward-rule" class="cp-input" />
 
       <div class="cp-modal-actions">
         <div class="modal-right-btns">
           <button type="button" class="cp-notch-btn ghost-btn" onclick="closeRewardModal()">CANCEL</button>
-          <button type="button" class="cp-notch-btn cyan-btn" onclick="saveNewReward()">CREATE REWARD</button>
+          <button type="button" class="cp-notch-btn cyan-btn" onclick="saveNewReward()">SAVE</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- USER MANAGEMENT MODAL (USED BY js/admin-users.js) -->
+  <!-- USER MODAL -->
   <div id="user-modal" class="cp-modal hidden" onclick="if(event.target===this) closeUserModal()">
     <div class="cp-modal-box" style="max-width: 620px;">
-      <div class="cp-modal-tag" id="modal-user-tag">ACCOUNT</div>
+      <div class="cp-modal-tag" id="modal-user-tag">USER</div>
       <h3 id="modal-user-heading">MANAGE USER</h3>
       <input type="hidden" id="edit-user-id" />
 
       <label>ROLE</label>
       <select id="edit-user-role" class="cp-input">
         <option value="learner">Learner</option>
-        <option value="admin">Admin (ICTO)</option>
+        <option value="admin">Admin</option>
       </select>
 
-      <label>ACCOUNT STATUS</label>
+      <label>STATUS</label>
       <select id="edit-user-status" class="cp-input">
         <option value="active">Active</option>
         <option value="inactive">Inactive</option>
       </select>
 
       <label>AGE</label>
-      <input type="number" id="edit-user-age" class="cp-input" min="10" max="99" placeholder="e.g. 16" />
+      <input type="number" id="edit-user-age" class="cp-input" min="10" max="99" />
 
-      <label style="margin-top: 14px;">RECENT QUIZ ATTEMPTS (75% PASSING STANDARD)</label>
+      <label style="margin-top: 14px;">ATTEMPTS</label>
       <div class="table-scroll" style="max-height: 180px; margin-bottom: 14px;">
         <table class="cp-data-table">
           <thead>
@@ -671,16 +660,15 @@
     </div>
   </div>
 
-  <!-- COMPATIBILITY MODAL FOR js/admin-users.js -->
+  <!-- COMPATIBILITY MODAL -->
   <div id="notify-modal" class="cp-modal hidden" onclick="closeNotifyModal()">
-    <div class="cp-modal-box" style="max-width: 360px; text-align: center;">
+    <div class="cp-modal-box" style="max-width: 340px; text-align: center;">
       <h3 id="notify-title" style="color: #4AD8F0;">SAVED</h3>
       <p id="notify-message" style="margin: 10px 0 18px;"></p>
       <button type="button" class="cp-notch-btn cyan-btn full-w" onclick="closeNotifyModal()">OK</button>
     </div>
   </div>
 
-  <!-- AUTO-DISMISSING TOAST STACK -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>

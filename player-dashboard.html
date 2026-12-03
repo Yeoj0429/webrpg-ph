@@ -652,6 +652,42 @@
       .topbar, .mobile-nav-dropdown { position: static; }
       .shell { padding: 14px 16px 28px; }
     }
+
+    .table-wrap { overflow-x: visible; }
+    .cp-table { display: block; width: 100%; }
+    .cp-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .cp-table tbody { display: flex; flex-direction: column; gap: 10px; }
+    .cp-table tbody tr {
+      display: flex;
+      flex-direction: column;
+      background: var(--navy-void);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      padding: 10px 12px;
+    }
+    .cp-table tbody td {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .cp-table tbody td:last-child { border-bottom: none; }
+    .cp-table tbody td::before {
+      content: attr(data-label);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.62rem;
+      color: var(--cyan);
+      text-align: left;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -1046,11 +1082,11 @@
               const passed = Number(a.score) >= 75;
               return `
                 <tr>
-                  <td>${a.assessment_title}</td>
-                  <td style="color:var(--muted); font-size:0.85rem;">${a.assessment_type.replace('_', ' ').toUpperCase()}</td>
-                  <td><strong>${a.score}%</strong></td>
-                  <td><span class="${passed ? 'pill-pass' : 'pill-fail'}">${passed ? 'PASSED' : 'FAILED'}</span></td>
-                  <td style="color:var(--muted);">${new Date(a.attempted_at).toLocaleDateString()}</td>
+                  <td data-label="ASSESSMENT">${a.assessment_title}</td>
+                  <td data-label="TYPE" style="color:var(--muted); font-size:0.85rem;">${a.assessment_type.replace('_', ' ').toUpperCase()}</td>
+                  <td data-label="SCORE"><strong>${a.score}%</strong></td>
+                  <td data-label="STATUS"><span class="${passed ? 'pill-pass' : 'pill-fail'}">${passed ? 'PASSED' : 'FAILED'}</span></td>
+                  <td data-label="DATE" style="color:var(--muted);">${new Date(a.attempted_at).toLocaleDateString()}</td>
                 </tr>
               `;
             }).join('')
