@@ -21,6 +21,9 @@ const pool = mysql.createPool({
   connectionLimit: 5
 });
 
+// ==========================================
+// HELPERS: PASSWORDS, EMAIL OTP & PARSING
+// ==========================================
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -36,6 +39,94 @@ function verifyPassword(password, storedHash) {
   }
   const sha256 = crypto.createHash('sha256').update(password).digest('hex');
   return storedHash === sha256 || storedHash === password;
+}
+
+function createMailTransporter() {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  const port = Number(process.env.SMTP_PORT || 465);
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port,
+    secure: port === 465,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS
+    }
+  });
+}
+
+async function isOnOtpCooldown(conn, email, purpose, cooldownSeconds = 60) {
+  const [[recent]] = await conn.query(
+    `SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS elapsed
+     FROM email_otps
+     WHERE LOWER(email) = ? AND purpose = ?
+     ORDER BY otp_id DESC
+     LIMIT 1`,
+    [email, purpose]
+  );
+  if (!recent || recent.elapsed === null) return 0;
+  return recent.elapsed < cooldownSeconds ? cooldownSeconds - recent.elapsed : 0;
+}
+
+async function issueAndSendOtp(conn, user, purpose) {
+  const cleanEmail = String(user.email).trim().toLowerCase();
+  const code = String(crypto.randomInt(100000, 1000000));
+  const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+
+  await conn.query(
+    `UPDATE email_otps SET used = 1 WHERE user_id = ? AND purpose = ? AND used = 0`,
+    [user.user_id, purpose]
+  );
+
+  await conn.query(
+    `INSERT INTO email_otps (user_id, email, purpose, code_hash, expires_at)
+     VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE))`,
+    [user.user_id, cleanEmail, purpose, codeHash]
+  );
+
+  const isReset = purpose === 'password_reset';
+  const subject = isReset ? 'WebRPG! Password Reset Code' : 'WebRPG! Verify Your Account';
+  const heading = isReset ? 'WEBRPG! Password Reset' : 'WEBRPG! Account Verification';
+  const intro = isReset
+    ? 'Use the 6-digit code below to reset your password.'
+    : 'Welcome, Runner! Enter the 6-digit code below to verify your email and activate your account.';
+
+  const transporter = createMailTransporter();
+  if (transporter) {
+    await transporter.sendMail({
+      from: `"WebRPG! Support" <${process.env.SMTP_USER}>`,
+      to: user.email,
+      subject,
+      html: `
+        <div style="font-family:Arial,sans-serif;background:#080B1A;color:#EDE9F7;padding:24px;border:1px solid #4AD8F0;">
+          <h2 style="color:#8CEEF6;margin-top:0;">${heading}</h2>
+          <p>Hi <strong>${user.username}</strong>,</p>
+          <p>${intro} This code expires in <strong>5 minutes</strong>.</p>
+          <div style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#4AD8F0;background:#101630;padding:14px;text-align:center;border:1px solid #2696E8;margin:18px 0;">
+            ${code}
+          </div>
+          <p style="font-size:12px;color:#9AA8CE;">If you did not request this, you can safely ignore this email.</p>
+        </div>
+      `
+    });
+  } else if (process.env.NODE_ENV !== 'production') {
+    console.log(`[DEV OTP - ${purpose.toUpperCase()}] ${user.email}: ${code}`);
+  } else {
+    throw new Error('Email service is not configured on the server.');
+  }
+}
+
+function parseRedFlags(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return raw.split(/\r?\n|,/).map(s => s.trim()).filter(Boolean);
+    }
+  }
+  return [];
 }
 
 // ==========================================
@@ -88,14 +179,21 @@ app.get('/api/admin/lesson-progress', async (req, res) => {
         l.title,
         l.content,
         l.xp_reward,
+        l.mst4_weeks,
+        l.dict_competency,
+        l.mission_3d_brief,
         loc.location_name,
         COALESCE(ROUND(AVG(aa.is_passed) * 100, 0), 0) AS success_rate,
-        COALESCE(ROUND(AVG(aa.score), 0), 0) AS avg_quiz
+        COALESCE(ROUND(AVG(aa.score), 0), 0) AS avg_quiz,
+        COUNT(aa.attempt_id) AS total_attempts
       FROM lessons l
       LEFT JOIN locations loc ON l.location_id = loc.location_id
       LEFT JOIN assessments a ON l.lesson_id = a.lesson_id
       LEFT JOIN assessment_attempts aa ON a.assessment_id = aa.assessment_id
-      GROUP BY l.lesson_id, l.title, l.content, l.xp_reward, loc.location_name, l.lesson_order
+      GROUP BY
+        l.lesson_id, l.title, l.content, l.xp_reward,
+        l.mst4_weeks, l.dict_competency, l.mission_3d_brief,
+        loc.location_name, l.lesson_order
       ORDER BY l.lesson_order ASC
     `);
     res.json(rows);
@@ -115,10 +213,18 @@ app.get('/api/admin/analytics', async (req, res) => {
     const [[{ totalQuestions }]] = await pool.query(
       `SELECT COUNT(*) AS totalQuestions FROM questions`
     );
+    const [[socialStats]] = await pool.query(`
+      SELECT
+        COUNT(*) AS total_decisions,
+        COALESCE(ROUND(AVG(is_correct) * 100, 1), 0) AS accuracy_rate
+      FROM social_eng_logs
+    `);
 
     const [ageRows] = await pool.query(`
       SELECT 
         CASE 
+          WHEN lp.age IS NULL THEN 'Unspecified'
+          WHEN lp.age < 13 THEN 'Under 13'
           WHEN lp.age BETWEEN 13 AND 15 THEN '13 - 15 YRS'
           WHEN lp.age BETWEEN 16 AND 18 THEN '16 - 18 YRS'
           WHEN lp.age BETWEEN 19 AND 21 THEN '19 - 21 YRS'
@@ -144,7 +250,15 @@ app.get('/api/admin/analytics', async (req, res) => {
       GROUP BY category
     `);
 
-    res.json({ totalLearners, totalAssessments, totalQuestions, ageRows, scoreRows });
+    res.json({
+      totalLearners,
+      totalAssessments,
+      totalQuestions,
+      socialEngDecisions: Number(socialStats?.total_decisions || 0),
+      socialEngAccuracy: Number(socialStats?.accuracy_rate || 0),
+      ageRows,
+      scoreRows
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -231,13 +345,22 @@ app.get('/api/admin/export-data', async (req, res) => {
 
 app.post('/api/admin/lessons', async (req, res) => {
   try {
-    const { location_id, title, content, xp_reward } = req.body;
+    const {
+      location_id,
+      title,
+      content,
+      xp_reward,
+      mst4_weeks = null,
+      dict_competency = null,
+      mission_3d_brief = null
+    } = req.body;
     const [[{ maxOrder }]] = await pool.query(`SELECT COALESCE(MAX(lesson_order), 0) AS maxOrder FROM lessons`);
 
     const [result] = await pool.query(
-      `INSERT INTO lessons (location_id, title, content, xp_reward, lesson_order, created_by, updated_by)
-       VALUES (?, ?, ?, ?, ?, 1, 1)`,
-      [location_id || 1, title, content, xp_reward || 50, maxOrder + 1]
+      `INSERT INTO lessons
+         (location_id, title, content, xp_reward, mst4_weeks, dict_competency, mission_3d_brief, lesson_order, created_by, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
+      [location_id || 1, title, content, xp_reward || 50, mst4_weeks, dict_competency, mission_3d_brief, maxOrder + 1]
     );
     res.json({ status: 'created', lesson_id: result.insertId });
   } catch (err) {
@@ -248,10 +371,20 @@ app.post('/api/admin/lessons', async (req, res) => {
 app.put('/api/admin/lessons/:lessonId', async (req, res) => {
   try {
     const { lessonId } = req.params;
-    const { title, content, xp_reward } = req.body;
+    const {
+      title,
+      content,
+      xp_reward,
+      mst4_weeks = null,
+      dict_competency = null,
+      mission_3d_brief = null
+    } = req.body;
     await pool.query(
-      `UPDATE lessons SET title = ?, content = ?, xp_reward = ?, updated_by = 1 WHERE lesson_id = ?`,
-      [title, content, xp_reward, lessonId]
+      `UPDATE lessons
+       SET title = ?, content = ?, xp_reward = ?,
+           mst4_weeks = ?, dict_competency = ?, mission_3d_brief = ?, updated_by = 1
+       WHERE lesson_id = ?`,
+      [title, content, xp_reward, mst4_weeks, dict_competency, mission_3d_brief, lessonId]
     );
     res.json({ status: 'updated', lessonId });
   } catch (err) {
@@ -403,14 +536,16 @@ app.get('/api/admin/users', async (req, res) => {
         u.email,
         u.role,
         COALESCE(u.account_status, 'active') AS status,
+        COALESCE(u.is_verified, 1) AS is_verified,
         u.created_at,
         lp.age,
         CASE 
+          WHEN lp.age IS NULL THEN 'N/A'
+          WHEN lp.age < 13 THEN 'Under 13'
           WHEN lp.age BETWEEN 13 AND 15 THEN '13-15'
           WHEN lp.age BETWEEN 16 AND 18 THEN '16-18'
           WHEN lp.age BETWEEN 19 AND 21 THEN '19-21'
-          WHEN lp.age >= 22 THEN '22+'
-          ELSE 'N/A'
+          ELSE '22+'
         END AS age_bracket,
         COALESCE(lp.current_level, 1) AS level,
         COALESCE(lp.total_xp, 0) AS xp,
@@ -442,7 +577,7 @@ app.get('/api/admin/users', async (req, res) => {
 
     sql += `
       GROUP BY 
-        u.user_id, u.username, u.email, u.role, u.account_status, u.created_at,
+        u.user_id, u.username, u.email, u.role, u.account_status, u.is_verified, u.created_at,
         lp.age, lp.current_level, lp.total_xp
       ORDER BY u.user_id DESC
     `;
@@ -463,6 +598,7 @@ app.get('/api/admin/users/:id', async (req, res) => {
       SELECT 
         u.user_id, u.username, u.email, u.role,
         COALESCE(u.account_status, 'active') AS status,
+        COALESCE(u.is_verified, 1) AS is_verified,
         u.created_at,
         lp.age,
         COALESCE(lp.current_level, 1) AS level,
@@ -510,10 +646,17 @@ app.put('/api/admin/users/:id', async (req, res) => {
     if (age !== '' && age !== null && age !== undefined) {
       const numericAge = Number(age);
       if (!Number.isNaN(numericAge) && numericAge >= 10 && numericAge <= 99) {
-        await pool.query(
+        const [upd] = await pool.query(
           `UPDATE learner_profiles SET age = ? WHERE user_id = ?`,
           [numericAge, userId]
         );
+        if (upd.affectedRows === 0) {
+          await pool.query(
+            `INSERT INTO learner_profiles (user_id, first_name, last_name, age, sex, total_xp, current_level)
+             VALUES (?, '', '', ?, 'prefer_not_to_say', 0, 1)`,
+            [userId, numericAge]
+          );
+        }
       }
     }
 
@@ -537,6 +680,9 @@ app.delete('/api/admin/users/:id', async (req, res) => {
     await conn.query(`DELETE FROM assessment_attempts WHERE user_id = ?`, [userId]);
     await conn.query(`DELETE FROM learner_lesson_progress WHERE user_id = ?`, [userId]);
     await conn.query(`DELETE FROM xp_transactions WHERE user_id = ?`, [userId]);
+    await conn.query(`DELETE FROM social_eng_logs WHERE user_id = ?`, [userId]);
+    await conn.query(`DELETE FROM user_rewards WHERE user_id = ?`, [userId]);
+    await conn.query(`DELETE FROM email_otps WHERE user_id = ?`, [userId]);
     await conn.query(`DELETE FROM learner_profiles WHERE user_id = ?`, [userId]);
     const [result] = await conn.query(`DELETE FROM users WHERE user_id = ?`, [userId]);
     await conn.commit();
@@ -557,83 +703,6 @@ app.delete('/api/admin/users/:id', async (req, res) => {
 // ==========================================
 // 5. UNIFIED AUTH, EMAIL VERIFICATION & PASSWORD RESET
 // ==========================================
-function createMailTransporter() {
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
-  const port = Number(process.env.SMTP_PORT || 465);
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port,
-    secure: port === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS
-    }
-  });
-}
-
-async function isOnOtpCooldown(conn, email, purpose, cooldownSeconds = 60) {
-  const [[recent]] = await conn.query(
-    `SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS elapsed
-     FROM email_otps
-     WHERE LOWER(email) = ? AND purpose = ?
-     ORDER BY otp_id DESC
-     LIMIT 1`,
-    [email, purpose]
-  );
-  if (!recent || recent.elapsed === null) return 0;
-  return recent.elapsed < cooldownSeconds ? cooldownSeconds - recent.elapsed : 0;
-}
-
-async function issueAndSendOtp(conn, user, purpose) {
-  const cleanEmail = String(user.email).trim().toLowerCase();
-  const code = String(crypto.randomInt(100000, 1000000));
-  const codeHash = crypto.createHash('sha256').update(code).digest('hex');
-
-  // Invalidate any previous active OTPs for this user & purpose
-  await conn.query(
-    `UPDATE email_otps SET used = 1 WHERE user_id = ? AND purpose = ? AND used = 0`,
-    [user.user_id, purpose]
-  );
-
-  await conn.query(
-    `INSERT INTO email_otps (user_id, email, purpose, code_hash, expires_at)
-     VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE))`,
-    [user.user_id, cleanEmail, purpose, codeHash]
-  );
-
-  const isReset = purpose === 'password_reset';
-  const subject = isReset ? 'WebRPG! Password Reset Code' : 'WebRPG! Verify Your Account';
-  const heading = isReset ? 'WEBRPG! Password Reset' : 'WEBRPG! Account Verification';
-  const intro = isReset
-    ? 'Use the 6-digit code below to reset your password.'
-    : 'Welcome, Runner! Enter the 6-digit code below to verify your email and activate your account.';
-
-  const transporter = createMailTransporter();
-  if (transporter) {
-    await transporter.sendMail({
-      from: `"WebRPG! Support" <${process.env.SMTP_USER}>`,
-      to: user.email,
-      subject,
-      html: `
-        <div style="font-family:Arial,sans-serif;background:#080B1A;color:#EDE9F7;padding:24px;border:1px solid #4AD8F0;">
-          <h2 style="color:#8CEEF6;margin-top:0;">${heading}</h2>
-          <p>Hi <strong>${user.username}</strong>,</p>
-          <p>${intro} This code expires in <strong>5 minutes</strong>.</p>
-          <div style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#4AD8F0;background:#101630;padding:14px;text-align:center;border:1px solid #2696E8;margin:18px 0;">
-            ${code}
-          </div>
-          <p style="font-size:12px;color:#9AA8CE;">If you did not request this, you can safely ignore this email.</p>
-        </div>
-      `
-    });
-  } else if (process.env.NODE_ENV !== 'production') {
-    console.log(`[DEV OTP - ${purpose.toUpperCase()}] ${user.email}: ${code}`);
-  } else {
-    throw new Error('Email service is not configured on the server.');
-  }
-}
-
-// POST Login (Blocks unverified learners and prompts OTP verification)
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { identifier = '', password = '' } = req.body;
@@ -689,7 +758,6 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// POST Register (Creates unverified learner & sends 6-digit verification OTP)
 app.post('/api/auth/register', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -721,7 +789,6 @@ app.post('/api/auth/register', async (req, res) => {
     const existingByEmail = matches.find(m => m.email === cleanEmail);
     const existingByUsername = matches.find(m => m.username.toLowerCase() === cleanUsername.toLowerCase());
 
-    // Block if email belongs to a verified account, or username belongs to another account
     if (existingByEmail && Number(existingByEmail.is_verified) === 1) {
       return res.status(409).json({ success: false, message: 'This email is already registered.' });
     }
@@ -742,7 +809,6 @@ app.post('/api/auth/register', async (req, res) => {
     let targetUserId;
 
     if (existingByEmail && Number(existingByEmail.is_verified) === 0) {
-      // Allow re-registering an abandoned unverified account
       targetUserId = existingByEmail.user_id;
       await conn.query(
         `UPDATE users SET username = ?, password_hash = ? WHERE user_id = ?`,
@@ -785,7 +851,6 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
-// POST Verify Registration Email OTP -> Activates account & logs learner in
 app.post('/api/auth/verify-email', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -839,7 +904,6 @@ app.post('/api/auth/verify-email', async (req, res) => {
   }
 });
 
-// POST Resend Registration Verification OTP (60s Cooldown)
 app.post('/api/auth/resend-verification', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -881,7 +945,6 @@ app.post('/api/auth/resend-verification', async (req, res) => {
   }
 });
 
-// POST Forgot Password Step 1: Send Reset OTP (60s Cooldown)
 app.post('/api/auth/forgot-password', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -898,7 +961,6 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       [cleanEmail]
     );
 
-    // Always return generic success if not found (prevents account enumeration)
     if (!user) {
       return res.json({
         success: true,
@@ -927,7 +989,6 @@ app.post('/api/auth/forgot-password', async (req, res) => {
   }
 });
 
-// POST Forgot Password Step 2: Verify Reset OTP & Save New Password
 app.post('/api/auth/reset-password', async (req, res) => {
   const conn = await pool.getConnection();
   try {
@@ -960,7 +1021,6 @@ app.post('/api/auth/reset-password', async (req, res) => {
 
     await conn.beginTransaction();
     const newHash = hashPassword(newPassword);
-    // Also mark is_verified = 1 since email ownership is now confirmed
     await conn.query(
       `UPDATE users SET password_hash = ?, is_verified = 1 WHERE user_id = ?`,
       [newHash, otpRow.user_id]
@@ -993,7 +1053,12 @@ app.get('/api/player/dashboard', async (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
     const [[profile]] = await pool.query(
-      `SELECT first_name, last_name, age, sex, total_xp, current_level FROM learner_profiles WHERE user_id = ? LIMIT 1`,
+      `SELECT first_name, last_name, age, sex, total_xp, current_level,
+              COALESCE(social_eng_correct, 0) AS social_eng_correct,
+              COALESCE(social_eng_total, 0) AS social_eng_total
+       FROM learner_profiles
+       WHERE user_id = ?
+       LIMIT 1`,
       [userId]
     );
 
@@ -1001,11 +1066,13 @@ app.get('/api/player/dashboard', async (req, res) => {
       SELECT 
         l.lesson_id,
         l.title,
+        l.mst4_weeks,
+        l.dict_competency,
         MAX(aa.score) AS best_score
       FROM lessons l
       LEFT JOIN assessments a ON l.lesson_id = a.lesson_id
       LEFT JOIN assessment_attempts aa ON a.assessment_id = aa.assessment_id AND aa.user_id = ?
-      GROUP BY l.lesson_id, l.title, l.lesson_order
+      GROUP BY l.lesson_id, l.title, l.mst4_weeks, l.dict_competency, l.lesson_order
       ORDER BY l.lesson_order ASC
     `, [userId]);
 
@@ -1026,7 +1093,13 @@ app.get('/api/player/dashboard', async (req, res) => {
     res.json({
       success: true,
       user,
-      profile: profile || { total_xp: 0, current_level: 1, age: null },
+      profile: profile || {
+        total_xp: 0,
+        current_level: 1,
+        age: null,
+        social_eng_correct: 0,
+        social_eng_total: 0
+      },
       modules: modules || [],
       attempts: attempts || []
     });
@@ -1085,6 +1158,321 @@ app.put('/api/player/password', async (req, res) => {
   } catch (err) {
     console.error('PUT /api/player/password error:', err);
     res.status(500).json({ success: false, message: 'Failed to update password.' });
+  }
+});
+
+// ==========================================
+// 7. PRIVACY-SAFE LEADERBOARD (R.A. 10173 — CODENAME ONLY)
+// ==========================================
+app.get('/api/leaderboard', async (req, res) => {
+  try {
+    const lessonId = req.query.lesson_id ? Number(req.query.lesson_id) : null;
+    const limit = Math.min(Number(req.query.limit || 20), 100);
+
+    const params = [];
+    let lessonJoin = '';
+    if (lessonId) {
+      lessonJoin = 'AND a.lesson_id = ?';
+      params.push(lessonId);
+    }
+    params.push(limit);
+
+    const [rows] = await pool.query(`
+      SELECT
+        u.user_id,
+        u.username AS codename,
+        COALESCE(lp.current_level, 1) AS level,
+        COALESCE(lp.total_xp, 0) AS total_xp,
+        COALESCE(ROUND(AVG(aa.score), 1), 0) AS avg_score,
+        ROUND(
+          CASE WHEN COALESCE(lp.social_eng_total, 0) > 0
+               THEN (lp.social_eng_correct / lp.social_eng_total) * 100
+               ELSE 0 END, 1
+        ) AS social_eng_accuracy,
+        COUNT(DISTINCT ur.reward_id) AS badges_count
+      FROM users u
+      LEFT JOIN learner_profiles lp ON u.user_id = lp.user_id
+      LEFT JOIN assessment_attempts aa ON u.user_id = aa.user_id
+      LEFT JOIN assessments a ON aa.assessment_id = a.assessment_id ${lessonJoin}
+      LEFT JOIN user_rewards ur ON u.user_id = ur.user_id
+      WHERE u.role = 'learner' AND COALESCE(u.account_status, 'active') = 'active'
+      GROUP BY u.user_id, u.username, lp.current_level, lp.total_xp, lp.social_eng_correct, lp.social_eng_total
+      ORDER BY total_xp DESC, avg_score DESC
+      LIMIT ?
+    `, params);
+
+    const ranked = rows.map((r, i) => ({ rank: i + 1, ...r }));
+    res.json({ success: true, scope: lessonId ? `lesson_${lessonId}` : 'global', leaderboard: ranked });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 8. ADMIN: QUIZ ITEM ANALYSIS (NON-GRAPHIC TABLE)
+// ==========================================
+app.get('/api/admin/item-analysis', async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        q.question_id,
+        l.lesson_id,
+        l.title AS lesson_title,
+        a.assessment_type,
+        q.question_text,
+        COALESCE(SUM(CASE WHEN la.is_correct = 1 THEN 1 ELSE 0 END), 0) AS correct_count,
+        COALESCE(SUM(CASE WHEN la.is_correct = 0 THEN 1 ELSE 0 END), 0) AS incorrect_count,
+        COUNT(la.learner_answer_id) AS total_responses
+      FROM questions q
+      JOIN assessments a ON q.assessment_id = a.assessment_id
+      JOIN lessons l ON a.lesson_id = l.lesson_id
+      LEFT JOIN learner_answers la ON q.question_id = la.question_id
+      GROUP BY q.question_id, l.lesson_id, l.title, a.assessment_type, q.question_text
+      ORDER BY incorrect_count DESC, q.question_id ASC
+      LIMIT 60
+    `);
+
+    const items = rows.map(r => {
+      const total = Number(r.total_responses || 0);
+      const incorrect = Number(r.incorrect_count || 0);
+      const missRate = total > 0 ? Number(((incorrect / total) * 100).toFixed(1)) : 0;
+      return {
+        ...r,
+        miss_rate: missRate,
+        difficulty_flag: total === 0 ? 'UNANSWERED' : missRate >= 40 ? 'NEEDS REVIEW' : 'ON TRACK'
+      };
+    });
+
+    res.json({ success: true, items });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 9. ADMIN: SOCIAL ENGINEERING NPC SCENARIOS CRUD
+// ==========================================
+app.get('/api/admin/npcs', async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT n.*, l.title AS lesson_title
+      FROM npc_scenarios n
+      JOIN lessons l ON n.lesson_id = l.lesson_id
+      ORDER BY n.lesson_id ASC, n.scenario_id ASC
+    `);
+    const npcs = rows.map(r => ({ ...r, red_flags: parseRedFlags(r.red_flags_json) }));
+    res.json({ success: true, npcs });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/npcs', async (req, res) => {
+  try {
+    const {
+      lesson_id = 1,
+      npc_name = '',
+      is_impostor = 1,
+      tactic_type = 'pretexting',
+      dialogue_prompt = '',
+      red_flags = [],
+      expected_action = 'report_block',
+      breach_debrief = '',
+      xp_reward = 50
+    } = req.body;
+
+    if (!npc_name.trim() || !dialogue_prompt.trim()) {
+      return res.status(400).json({ success: false, message: 'NPC name and dialogue prompt are required.' });
+    }
+
+    const flagsJson = JSON.stringify(parseRedFlags(red_flags));
+    const [result] = await pool.query(
+      `INSERT INTO npc_scenarios
+         (lesson_id, npc_name, is_impostor, tactic_type, dialogue_prompt, red_flags_json, expected_action, breach_debrief, xp_reward)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [Number(lesson_id), npc_name.trim(), is_impostor ? 1 : 0, tactic_type, dialogue_prompt.trim(), flagsJson, expected_action, breach_debrief.trim(), Number(xp_reward) || 50]
+    );
+    res.status(201).json({ success: true, scenario_id: result.insertId });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/admin/npcs/:id', async (req, res) => {
+  try {
+    const {
+      lesson_id = 1,
+      npc_name = '',
+      is_impostor = 1,
+      tactic_type = 'pretexting',
+      dialogue_prompt = '',
+      red_flags = [],
+      expected_action = 'report_block',
+      breach_debrief = '',
+      xp_reward = 50
+    } = req.body;
+
+    const flagsJson = JSON.stringify(parseRedFlags(red_flags));
+    await pool.query(
+      `UPDATE npc_scenarios
+       SET lesson_id = ?, npc_name = ?, is_impostor = ?, tactic_type = ?,
+           dialogue_prompt = ?, red_flags_json = ?, expected_action = ?, breach_debrief = ?, xp_reward = ?
+       WHERE scenario_id = ?`,
+      [Number(lesson_id), npc_name.trim(), is_impostor ? 1 : 0, tactic_type, dialogue_prompt.trim(), flagsJson, expected_action, breach_debrief.trim(), Number(xp_reward) || 50, req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/admin/npcs/:id', async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM npc_scenarios WHERE scenario_id = ?`, [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 10. ADMIN: REWARDS CRUD
+// ==========================================
+app.get('/api/admin/rewards', async (req, res) => {
+  try {
+    const [rewards] = await pool.query(`
+      SELECT r.*, l.title AS lesson_title, COUNT(ur.user_reward_id) AS unlocked_by_count
+      FROM rewards r
+      LEFT JOIN lessons l ON r.lesson_id = l.lesson_id
+      LEFT JOIN user_rewards ur ON r.reward_id = ur.reward_id
+      GROUP BY r.reward_id, r.reward_code, r.reward_name, r.reward_type, r.lesson_id, r.unlock_rule, l.title
+      ORDER BY r.reward_id ASC
+    `);
+    res.json({ success: true, rewards });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/rewards', async (req, res) => {
+  try {
+    const { reward_code = '', reward_name = '', reward_type = 'badge', lesson_id = null, unlock_rule = '' } = req.body;
+    if (!reward_code.trim() || !reward_name.trim() || !unlock_rule.trim()) {
+      return res.status(400).json({ success: false, message: 'Code, name, and unlock rule are required.' });
+    }
+
+    const [result] = await pool.query(
+      `INSERT INTO rewards (reward_code, reward_name, reward_type, lesson_id, unlock_rule)
+       VALUES (?, ?, ?, ?, ?)`,
+      [reward_code.trim().toUpperCase(), reward_name.trim(), reward_type, lesson_id || null, unlock_rule.trim()]
+    );
+    res.status(201).json({ success: true, reward_id: result.insertId });
+  } catch (err) {
+    const status = err.code === 'ER_DUP_ENTRY' ? 409 : 500;
+    res.status(status).json({
+      success: false,
+      message: status === 409 ? 'Reward code already exists.' : err.message
+    });
+  }
+});
+
+app.delete('/api/admin/rewards/:id', async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM rewards WHERE reward_id = ?`, [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 11. PLAYER REWARDS & UNITY CYBER-SCANNER DECISION
+// ==========================================
+app.get('/api/player/rewards', async (req, res) => {
+  try {
+    const userId = Number(req.query.user_id);
+    if (!userId) return res.status(400).json({ success: false, message: 'user_id required' });
+
+    const [rewards] = await pool.query(`
+      SELECT
+        r.reward_id, r.reward_code, r.reward_name, r.reward_type, r.lesson_id, r.unlock_rule,
+        CASE WHEN ur.user_reward_id IS NOT NULL THEN 1 ELSE 0 END AS unlocked,
+        COALESCE(ur.is_equipped, 0) AS is_equipped,
+        ur.unlocked_at
+      FROM rewards r
+      LEFT JOIN user_rewards ur ON r.reward_id = ur.reward_id AND ur.user_id = ?
+      ORDER BY r.reward_id ASC
+    `, [userId]);
+
+    res.json({ success: true, rewards });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/player/rewards/equip', async (req, res) => {
+  try {
+    const { user_id, reward_id } = req.body;
+    const [[target]] = await pool.query(
+      `SELECT r.reward_type FROM user_rewards ur JOIN rewards r ON ur.reward_id = r.reward_id
+       WHERE ur.user_id = ? AND ur.reward_id = ?`,
+      [user_id, reward_id]
+    );
+    if (!target) return res.status(403).json({ success: false, message: 'Reward not unlocked yet.' });
+
+    await pool.query(
+      `UPDATE user_rewards ur JOIN rewards r ON ur.reward_id = r.reward_id
+       SET ur.is_equipped = 0 WHERE ur.user_id = ? AND r.reward_type = ?`,
+      [user_id, target.reward_type]
+    );
+    await pool.query(
+      `UPDATE user_rewards SET is_equipped = 1 WHERE user_id = ? AND reward_id = ?`,
+      [user_id, reward_id]
+    );
+    res.json({ success: true, equipped: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/social-eng/decision', async (req, res) => {
+  try {
+    const { user_id, scenario_id, used_cyber_scanner = 0, chosen_action } = req.body;
+    const [[scenario]] = await pool.query(
+      `SELECT scenario_id, expected_action, breach_debrief, xp_reward, tactic_type
+       FROM npc_scenarios WHERE scenario_id = ?`,
+      [scenario_id]
+    );
+    if (!scenario) return res.status(404).json({ success: false, message: 'Scenario not found.' });
+
+    const isCorrect = chosen_action === scenario.expected_action ? 1 : 0;
+    const xpAwarded = isCorrect ? Number(scenario.xp_reward) + (used_cyber_scanner ? 15 : 0) : 0;
+
+    await pool.query(
+      `INSERT INTO social_eng_logs (user_id, scenario_id, used_cyber_scanner, chosen_action, is_correct)
+       VALUES (?, ?, ?, ?, ?)`,
+      [user_id, scenario_id, used_cyber_scanner ? 1 : 0, chosen_action, isCorrect]
+    );
+
+    await pool.query(
+      `UPDATE learner_profiles
+       SET current_level = FLOOR((total_xp + ?) / 500) + 1,
+           total_xp = total_xp + ?,
+           social_eng_correct = social_eng_correct + ?,
+           social_eng_total = social_eng_total + 1
+       WHERE user_id = ?`,
+      [xpAwarded, xpAwarded, isCorrect, user_id]
+    );
+
+    res.json({
+      success: true,
+      is_correct: Boolean(isCorrect),
+      xp_awarded: xpAwarded,
+      tactic_type: scenario.tactic_type,
+      feedback: isCorrect ? 'Threat neutralized! Bonus XP awarded.' : scenario.breach_debrief
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 
