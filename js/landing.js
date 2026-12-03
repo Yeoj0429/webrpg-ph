@@ -8,23 +8,28 @@ const defaultLessons = [
 const pillarDetails = [
   {
     tag: "TOPIC 01",
-    title: "BASIC CYBERSECURITY",
-    body: "Learn how to secure your accounts, create strong passwords, and spot social engineering."
+    title: "BASIC CYBERSECURITY & URLs",
+    body: "Learn how HTTPS encryption works, how to inspect suspicious URLs, and how to stay safe in online communities."
   },
   {
     tag: "TOPIC 02",
-    title: "MALICIOUS WEBSITES",
-    body: "Identify fake URLs, unsafe file downloads, and dangerous websites before they harm your device."
+    title: "PHISHING & ONLINE THREATS",
+    body: "Identify phishing links, fake login pages, pop-up malware, and social engineering tactics before they compromise your account."
   },
   {
     tag: "TOPIC 03",
-    title: "AD SCAMS",
-    body: "Recognize fake prize pop-ups, urgent scam messages, and deceptive advertisements."
+    title: "SOCIAL MEDIA SAFETY & DIGITAL ETHICS",
+    body: "Manage oversharing risks, respond responsibly to cyberbullying, and verify shocking headlines before sharing."
   },
   {
     tag: "TOPIC 04",
-    title: "WEB PRIVACY",
-    body: "Understand how VPNs, ad blockers, and browser privacy tools keep your personal information safe."
+    title: "DATA PRIVACY & R.A. 10173",
+    body: "Understand your digital footprint, restrict unnecessary app permissions, and know your rights under the Philippine Data Privacy Act of 2012."
+  },
+  {
+    tag: "TOPIC 05",
+    title: "ONLINE GAMING SAFETY",
+    body: "Spot fake top-up sites, account-stealing cheat downloads, and predatory online gambling traps targeting teenagers."
   }
 ];
 

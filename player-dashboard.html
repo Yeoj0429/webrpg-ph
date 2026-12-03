@@ -969,10 +969,11 @@
     }
 
     function formatSex(val) {
-      if (val === 'male') return 'Male';
-      if (val === 'female') return 'Female';
-      return 'Prefer not to say';
-    }
+    const normalized = String(val || '').toLowerCase();
+    if (normalized === 'male') return 'Male';
+    if (normalized === 'female') return 'Female';
+    return 'Prefer not to say';
+  }
 
     async function loadPlayerDashboard() {
       if (!userId || !token) return;
@@ -1004,7 +1005,9 @@
         document.getElementById('set-first').value = profile?.first_name || '';
         document.getElementById('set-last').value = profile?.last_name || '';
         document.getElementById('set-age').value = profile?.age || '';
-        document.getElementById('set-sex').value = profile?.sex || 'prefer_not_to_say';
+        const normalizedSex = String(profile?.sex || 'prefer_not_to_say').toLowerCase();
+        document.getElementById('set-sex').value =
+          ['male', 'female', 'prefer_not_to_say'].includes(normalizedSex) ? normalizedSex : 'prefer_not_to_say';
 
         const xp = profile?.total_xp ?? 0;
         const levelXp = xp % 500;
