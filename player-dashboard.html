@@ -81,12 +81,11 @@
       </aside>
 
       <div>
-        <!-- OVERVIEW -->
         <section id="pane-overview" class="content-pane active">
           <div class="ac-card">
             <div class="ac-card-head">
               <h2>PROFILE</h2>
-              <button type="button" class="manage-link" onclick="switchPane('personal')">EDIT →</button>
+              <button type="button" class="manage-link" onclick="switchPane('personal')">EDIT</button>
             </div>
             <div class="kv-list">
               <div class="kv-row">
@@ -115,7 +114,7 @@
           <div class="ac-card">
             <div class="ac-card-head">
               <h2>STATS</h2>
-              <button type="button" class="manage-link" onclick="switchPane('progress')">DETAILS →</button>
+              <button type="button" class="manage-link" onclick="switchPane('progress')">VIEW</button>
             </div>
             <div class="stats-strip">
               <div class="stat-tile">
@@ -140,7 +139,6 @@
               </div>
             </div>
             <div class="xp-meta">
-              <span>NEXT LEVEL</span>
               <span id="st-xp-next">0 / 500 XP</span>
             </div>
             <div class="xp-track"><div id="st-xp-bar" class="xp-fill"></div></div>
@@ -149,7 +147,7 @@
           <div class="ac-card">
             <div class="ac-card-head">
               <h2>SECURITY</h2>
-              <button type="button" class="manage-link" onclick="switchPane('security')">CHANGE →</button>
+              <button type="button" class="manage-link" onclick="switchPane('security')">CHANGE</button>
             </div>
             <div class="kv-list">
               <div class="kv-row">
@@ -164,7 +162,6 @@
           </div>
         </section>
 
-        <!-- PROFILE -->
         <section id="pane-personal" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
@@ -214,7 +211,6 @@
           </div>
         </section>
 
-        <!-- SECURITY -->
         <section id="pane-security" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
@@ -222,13 +218,13 @@
             </div>
 
             <form id="password-form" class="password-form" onsubmit="savePassword(event)">
-              <label class="cp-label">CURRENT PASSWORD</label>
+              <label class="cp-label">CURRENT</label>
               <input type="password" id="set-cur-pass" class="cp-input" required />
 
-              <label class="cp-label">NEW PASSWORD</label>
+              <label class="cp-label">NEW</label>
               <input type="password" id="set-new-pass" class="cp-input" minlength="6" required />
 
-              <label class="cp-label">CONFIRM PASSWORD</label>
+              <label class="cp-label">CONFIRM</label>
               <input type="password" id="set-confirm-pass" class="cp-input" minlength="6" required />
 
               <button type="submit" class="btn-primary">UPDATE</button>
@@ -236,12 +232,10 @@
           </div>
         </section>
 
-        <!-- PROGRESS -->
         <section id="pane-progress" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
               <h2>MODULES</h2>
-              <span class="head-meta">PASS: 75%</span>
             </div>
             <div id="modules-container" class="modules-grid"></div>
           </div>
@@ -267,7 +261,6 @@
           </div>
         </section>
 
-        <!-- REWARDS -->
         <section id="pane-rewards" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
@@ -286,7 +279,6 @@
           </div>
         </section>
 
-        <!-- LEADERBOARD -->
         <section id="pane-leaderboard" class="content-pane">
           <div class="ac-card">
             <div class="ac-card-head">
@@ -311,7 +303,7 @@
                   </tr>
                 </thead>
                 <tbody id="player-leaderboard-body">
-                  <tr><td colspan="7" style="text-align:center; color:var(--muted);">Loading...</td></tr>
+                  <tr><td colspan="7" style="text-align:center; color:var(--muted);">—</td></tr>
                 </tbody>
               </table>
             </div>
@@ -323,6 +315,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="js/player-dashboard.js?v=1"></script>
+  <script src="js/player-dashboard.js?v=2"></script>
 </body>
 </html>

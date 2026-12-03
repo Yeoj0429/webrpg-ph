@@ -45,7 +45,7 @@ function showToast(title, message, isError = false) {
     toast.style.opacity = '0';
     toast.style.transition = 'opacity 0.25s ease';
     setTimeout(() => toast.remove(), 260);
-  }, 3000);
+  }, 2800);
 }
 
 function switchPane(paneName) {
@@ -98,7 +98,7 @@ async function loadPlayerDashboard() {
     if (res.status === 401 || res.status === 403) return logoutPlayer();
 
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.message || 'Load failed.');
+    if (!res.ok || !data.success) throw new Error(data.message);
 
     const { user, profile, modules, attempts } = data;
     playerState.modules = modules || [];
@@ -151,11 +151,10 @@ async function loadPlayerDashboard() {
                 <span class="module-score">${hasScore ? `${m.best_score}%` : '—'}</span>
               </div>
               <h4>${escapeHtml(m.title)}</h4>
-              ${m.mst4_weeks ? `<div class="module-meta">${escapeHtml(m.mst4_weeks)}</div>` : ''}
             </div>
           `;
         }).join('')
-      : `<div class="module-card"><h4>No modules.</h4></div>`;
+      : `<div class="module-card"><h4>—</h4></div>`;
 
     document.getElementById('st-cleared').textContent = `${clearedCount}/${playerState.modules.length || 5}`;
 
@@ -180,9 +179,9 @@ async function loadPlayerDashboard() {
             </tr>
           `;
         }).join('')
-      : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No attempts.</td></tr>`;
-  } catch (err) {
-    showToast('ERROR', err.message || 'Load failed.', true);
+      : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">—</td></tr>`;
+  } catch {
+    showToast('ERROR', 'Load failed.', true);
   }
 }
 
@@ -216,7 +215,7 @@ function renderPlayerRewards() {
                 <span class="reward-state">${equipped ? 'EQUIPPED' : unlocked ? 'UNLOCKED' : 'LOCKED'}</span>
               </div>
               <h4>${escapeHtml(r.reward_name)}</h4>
-              <p class="reward-rule">${escapeHtml(r.unlock_rule)}</p>
+              ${!unlocked ? `<p class="reward-rule">${escapeHtml(r.unlock_rule)}</p>` : ''}
             </div>
             <button
               type="button"
@@ -229,7 +228,7 @@ function renderPlayerRewards() {
           </div>
         `;
       }).join('')
-    : `<div class="reward-card"><h4>No rewards.</h4></div>`;
+    : `<div class="reward-card"><h4>—</h4></div>`;
 }
 
 async function equipReward(rewardId) {
@@ -240,8 +239,8 @@ async function equipReward(rewardId) {
       body: JSON.stringify({ user_id: Number(userId), reward_id: rewardId })
     });
     const data = await res.json();
-    if (!res.ok || !data.success) return showToast('ERROR', data.message || 'Equip failed.', true);
-    showToast('EQUIPPED', 'Reward active.');
+    if (!res.ok || !data.success) return showToast('ERROR', data.message || 'Failed.', true);
+    showToast('EQUIPPED', 'Updated.');
     await loadPlayerRewards();
   } catch {
     showToast('ERROR', 'Network error.', true);
@@ -267,7 +266,7 @@ async function loadPlayerLeaderboard() {
         return `
           <tr class="${isMe ? 'lb-me' : ''}">
             <td data-label="RANK" class="rank-top">#${row.rank}</td>
-            <td data-label="CODENAME"><strong>${escapeHtml(row.codename)}</strong>${isMe ? ' • YOU' : ''}</td>
+            <td data-label="CODENAME"><strong>${escapeHtml(row.codename)}</strong></td>
             <td data-label="LEVEL">Lv. ${row.level}</td>
             <td data-label="XP">${row.total_xp} XP</td>
             <td data-label="AVG">${row.avg_score}%</td>
@@ -276,7 +275,7 @@ async function loadPlayerLeaderboard() {
           </tr>
         `;
       }).join('')
-    : `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No rankings yet.</td></tr>`;
+    : `<tr><td colspan="7" style="text-align:center; color:var(--muted);">—</td></tr>`;
 }
 
 async function saveProfile(e) {
@@ -294,7 +293,7 @@ async function saveProfile(e) {
       })
     });
     const data = await res.json();
-    if (!res.ok || !data.success) return showToast('ERROR', data.message || 'Update failed.', true);
+    if (!res.ok || !data.success) return showToast('ERROR', data.message || 'Failed.', true);
     showToast('SAVED', 'Profile updated.');
     loadPlayerDashboard();
   } catch {
@@ -317,7 +316,7 @@ async function savePassword(e) {
       body: JSON.stringify({ user_id: userId, current_password, new_password })
     });
     const data = await res.json();
-    if (!res.ok || !data.success) return showToast('ERROR', data.message || 'Update failed.', true);
+    if (!res.ok || !data.success) return showToast('ERROR', data.message || 'Failed.', true);
     document.getElementById('password-form').reset();
     showToast('UPDATED', 'Password changed.');
   } catch {

@@ -321,35 +321,14 @@ html, body { max-width: 100%; overflow-x: clip; }
   padding: clamp(40px, 7vh, 64px) clamp(16px, 4vw, 48px);
 }
 
-.cp-lb-inner {
-  max-width: 1150px;
-  margin: 0 auto;
-}
+.cp-lb-inner { max-width: 1150px; margin: 0 auto; }
 
-.cp-lb-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-
+.cp-lb-head { margin-bottom: 20px; }
 .cp-lb-head h2 {
   font-family: 'Orbitron', sans-serif;
   font-size: clamp(1.2rem, 2.2vw, 1.8rem);
   color: var(--pal-cyan-light);
   letter-spacing: 1.5px;
-}
-
-.lb-badge {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 0.7rem;
-  letter-spacing: 1px;
-  color: var(--pal-cyan-bright);
-  border: 1px solid rgba(74, 216, 240, 0.4);
-  padding: 6px 10px;
-  background: rgba(16, 22, 48, 0.9);
 }
 
 .lb-panel {
@@ -359,10 +338,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
 }
 
-.lb-table {
-  width: 100%;
-  border-collapse: collapse;
-}
+.lb-table { width: 100%; border-collapse: collapse; }
 .lb-table th, .lb-table td {
   padding: 12px 10px;
   text-align: left;

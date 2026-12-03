@@ -117,9 +117,9 @@ async function loadLandingLeaderboard() {
             <td data-label="BADGES">${r.badges_count}</td>
           </tr>
         `).join('')
-      : `<tr><td colspan="7" style="text-align:center; color:#8E9CC4;">No rankings yet.</td></tr>`;
+      : `<tr><td colspan="7" style="text-align:center; color:#8E9CC4;">—</td></tr>`;
   } catch {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#8E9CC4;">Leaderboard offline.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#8E9CC4;">—</td></tr>`;
   }
 }
 
@@ -197,7 +197,7 @@ function triggerDownloadNotice(e) {
   e.preventDefault();
   closeDownloadModal();
   document.getElementById('info-modal-tag').innerText = "DOWNLOAD";
-  document.getElementById('info-modal-title').innerText = "INSTALLER QUEUED";
+  document.getElementById('info-modal-title').innerText = "INSTALLER";
   document.getElementById('info-modal-body').innerText = "WebRPG_Installer_x64.zip";
   document.getElementById('info-modal').classList.remove('hidden');
 }
