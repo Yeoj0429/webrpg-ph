@@ -1476,6 +1476,81 @@ app.post('/api/social-eng/decision', async (req, res) => {
   }
 });
 
+// ==========================================
+// 12. UNITY GAME: SUBMIT QUIZ ATTEMPT + AUTO-REWARD UNLOCK
+// ==========================================
+app.post('/api/game/attempt', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { user_id, lesson_id, assessment_type, score } = req.body;
+    const numericScore = Number(score);
+
+    if (!user_id || !lesson_id || !assessment_type || Number.isNaN(numericScore)) {
+      return res.status(400).json({ success: false, message: 'Missing required fields.' });
+    }
+
+    const [[assessment]] = await conn.query(
+      `SELECT assessment_id, passing_score, xp_reward
+       FROM assessments
+       WHERE lesson_id = ? AND assessment_type = ?
+       LIMIT 1`,
+      [lesson_id, assessment_type]
+    );
+    if (!assessment) {
+      return res.status(404).json({ success: false, message: 'Assessment not found.' });
+    }
+
+    const isPassed = numericScore >= Number(assessment.passing_score || 75) ? 1 : 0;
+    const xpAwarded = isPassed ? Number(assessment.xp_reward || 20) : 0;
+
+    await conn.beginTransaction();
+
+    await conn.query(
+      `INSERT INTO assessment_attempts (user_id, assessment_id, score, is_passed)
+       VALUES (?, ?, ?, ?)`,
+      [user_id, assessment.assessment_id, numericScore, isPassed]
+    );
+
+    if (xpAwarded > 0) {
+      await conn.query(
+        `UPDATE learner_profiles
+         SET current_level = FLOOR((total_xp + ?) / 500) + 1,
+             total_xp = total_xp + ?
+         WHERE user_id = ?`,
+        [xpAwarded, xpAwarded, user_id]
+      );
+    }
+
+    let unlockedRewards = [];
+    if (isPassed) {
+      const [eligible] = await conn.query(
+        `SELECT reward_id, reward_name FROM rewards WHERE lesson_id = ?`,
+        [lesson_id]
+      );
+      for (const r of eligible) {
+        const [ins] = await conn.query(
+          `INSERT IGNORE INTO user_rewards (user_id, reward_id) VALUES (?, ?)`,
+          [user_id, r.reward_id]
+        );
+        if (ins.affectedRows > 0) unlockedRewards.push(r.reward_name);
+      }
+    }
+
+    await conn.commit();
+    res.json({
+      success: true,
+      is_passed: Boolean(isPassed),
+      xp_awarded: xpAwarded,
+      unlocked_rewards: unlockedRewards
+    });
+  } catch (err) {
+    await conn.rollback();
+    res.status(500).json({ success: false, message: err.message });
+  } finally {
+    conn.release();
+  }
+});
+
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 4000;
   app.listen(PORT, () => console.log(`Local API running on http://localhost:${PORT}`));
