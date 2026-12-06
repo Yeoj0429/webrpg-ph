@@ -368,11 +368,20 @@
   </div>
 
   <script>
-    // Safe redirect check (prevents admin logout loop)
-    if (sessionStorage.getItem('webrpg_admin_token')) {
-      window.location.replace('admin.html');
-    } else if (localStorage.getItem('token') && localStorage.getItem('role') === 'learner') {
-      window.location.replace('player-dashboard.html');
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedTab = (
+      urlParams.get('tab') ||
+      urlParams.get('mode') ||
+      window.location.hash.replace('#', '')
+    ).toLowerCase();
+
+    // Safe redirect check (skip when explicitly opening forgot-password flow)
+    if (requestedTab !== 'forgot' && requestedTab !== 'reset') {
+      if (sessionStorage.getItem('webrpg_admin_token')) {
+        window.location.replace('admin.html');
+      } else if (localStorage.getItem('token') && localStorage.getItem('role') === 'learner') {
+        window.location.replace('player-dashboard.html');
+      }
     }
 
     let pendingVerifyEmail = '';
@@ -694,8 +703,11 @@
       btn.innerText = 'UPDATE PASSWORD';
     }
 
-    if (new URLSearchParams(window.location.search).get('mode') === 'register') {
+    // Apply initial tab from URL (?tab=forgot, ?tab=register, ?mode=register, or #forgot)
+    if (requestedTab === 'register') {
       switchMode('register');
+    } else if (requestedTab === 'forgot' || requestedTab === 'reset') {
+      openForgotMode();
     }
   </script>
 </body>
