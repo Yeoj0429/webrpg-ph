@@ -145,8 +145,8 @@ app.post('/api/admin/login', async (req, res) => {
   try {
     const { username, password } = req.body;
     const [rows] = await pool.query(
-      `SELECT user_id, username, email, password_hash, role 
-       FROM users 
+      `SELECT user_id, username, email, password_hash, role
+       FROM users
        WHERE (username = ? OR email = ?) AND role = 'admin' AND account_status = 'active'
        LIMIT 1`,
       [username, username]
@@ -174,7 +174,7 @@ app.post('/api/admin/login', async (req, res) => {
 app.get('/api/admin/lesson-progress', async (req, res) => {
   try {
     const [rows] = await pool.query(`
-      SELECT 
+      SELECT
         l.lesson_id,
         l.title,
         l.content,
@@ -221,8 +221,8 @@ app.get('/api/admin/analytics', async (req, res) => {
     `);
 
     const [ageRows] = await pool.query(`
-      SELECT 
-        CASE 
+      SELECT
+        CASE
           WHEN lp.age IS NULL THEN 'Unspecified'
           WHEN lp.age < 13 THEN 'Under 13'
           WHEN lp.age BETWEEN 13 AND 15 THEN '13 - 15 YRS'
@@ -238,8 +238,8 @@ app.get('/api/admin/analytics', async (req, res) => {
     `);
 
     const [scoreRows] = await pool.query(`
-      SELECT 
-        CASE 
+      SELECT
+        CASE
           WHEN a.assessment_type = 'pre_test' THEN 'Pre-Test Exam'
           WHEN a.assessment_type = 'post_test' THEN 'Post-Test Exam'
           ELSE 'Mission 1 - 5 Quizzes'
@@ -272,7 +272,7 @@ app.get('/api/admin/export-data', async (req, res) => {
 
   try {
     const [rows] = await pool.query(`
-      SELECT 
+      SELECT
         u.user_id,
         u.username,
         u.email,
@@ -297,7 +297,7 @@ app.get('/api/admin/export-data', async (req, res) => {
 
   try {
     const [rows] = await pool.query(`
-      SELECT 
+      SELECT
         l.lesson_id,
         loc.location_name,
         l.title,
@@ -320,7 +320,7 @@ app.get('/api/admin/export-data', async (req, res) => {
 
   try {
     const [rows] = await pool.query(`
-      SELECT 
+      SELECT
         l.lesson_id,
         l.title AS lesson_title,
         a.assessment_type,
@@ -530,7 +530,7 @@ app.get('/api/admin/users', async (req, res) => {
     const { q = '', role = 'all', age_bracket = 'all', status = 'all' } = req.query;
 
     let sql = `
-      SELECT 
+      SELECT
         u.user_id,
         u.username,
         u.email,
@@ -539,7 +539,7 @@ app.get('/api/admin/users', async (req, res) => {
         COALESCE(u.is_verified, 1) AS is_verified,
         u.created_at,
         lp.age,
-        CASE 
+        CASE
           WHEN lp.age IS NULL THEN 'N/A'
           WHEN lp.age < 13 THEN 'Under 13'
           WHEN lp.age BETWEEN 13 AND 15 THEN '13-15'
@@ -576,7 +576,7 @@ app.get('/api/admin/users', async (req, res) => {
     else if (age_bracket === '22+') sql += ` AND lp.age >= 22`;
 
     sql += `
-      GROUP BY 
+      GROUP BY
         u.user_id, u.username, u.email, u.role, u.account_status, u.is_verified, u.created_at,
         lp.age, lp.current_level, lp.total_xp
       ORDER BY u.user_id DESC
@@ -595,7 +595,7 @@ app.get('/api/admin/users/:id', async (req, res) => {
     const userId = req.params.id;
 
     const [[user]] = await pool.query(`
-      SELECT 
+      SELECT
         u.user_id, u.username, u.email, u.role,
         COALESCE(u.account_status, 'active') AS status,
         COALESCE(u.is_verified, 1) AS is_verified,
@@ -612,7 +612,7 @@ app.get('/api/admin/users/:id', async (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
     const [attempts] = await pool.query(`
-      SELECT 
+      SELECT
         aa.attempt_id,
         a.title AS assessment_title,
         a.assessment_type,
@@ -1063,7 +1063,7 @@ app.get('/api/player/dashboard', async (req, res) => {
     );
 
     const [modules] = await pool.query(`
-      SELECT 
+      SELECT
         l.lesson_id,
         l.title,
         l.mst4_weeks,
@@ -1077,7 +1077,7 @@ app.get('/api/player/dashboard', async (req, res) => {
     `, [userId]);
 
     const [attempts] = await pool.query(`
-      SELECT 
+      SELECT
         aa.attempt_id,
         a.title AS assessment_title,
         a.assessment_type,
@@ -1151,7 +1151,7 @@ app.put('/api/player/password', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
     }
 
-    const newHash = hashPassword(new_password);
+    const newHash = hashPassword(newPassword);
     await pool.query(`UPDATE users SET password_hash = ? WHERE user_id = ?`, [newHash, user_id]);
 
     res.json({ success: true, message: 'Password updated successfully.' });
@@ -1386,7 +1386,7 @@ app.delete('/api/admin/rewards/:id', async (req, res) => {
 });
 
 // ==========================================
-// 11. PLAYER REWARDS & UNITY CYBER-SCANNER DECISION
+// 11. PLAYER REWARDS & UNITY CYBER-SCANNER SOCIAL ENG
 // ==========================================
 app.get('/api/player/rewards', async (req, res) => {
   try {
@@ -1435,44 +1435,172 @@ app.post('/api/player/rewards/equip', async (req, res) => {
   }
 });
 
-app.post('/api/social-eng/decision', async (req, res) => {
+app.get('/api/social-eng/scenarios', async (req, res) => {
   try {
-    const { user_id, scenario_id, used_cyber_scanner = 0, chosen_action } = req.body;
-    const [[scenario]] = await pool.query(
-      `SELECT scenario_id, expected_action, breach_debrief, xp_reward, tactic_type
-       FROM npc_scenarios WHERE scenario_id = ?`,
-      [scenario_id]
+    const sector = Number(req.query.sector || req.query.lesson_id || 0);
+    const userId = Number(req.query.user_id || 0);
+
+    const params = [];
+    let resolvedSelect = '0 AS is_resolved';
+    if (userId > 0) {
+      resolvedSelect = `
+        EXISTS (
+          SELECT 1
+          FROM social_eng_logs sel
+          WHERE sel.scenario_id = n.scenario_id
+            AND sel.user_id = ?
+            AND sel.is_correct = 1
+        ) AS is_resolved
+      `;
+      params.push(userId);
+    }
+
+    let whereClause = '';
+    if (sector > 0) {
+      whereClause = 'WHERE n.lesson_id = ?';
+      params.push(sector);
+    }
+
+    const [rows] = await pool.query(`
+      SELECT
+        n.scenario_id,
+        n.lesson_id,
+        n.npc_name,
+        n.is_impostor,
+        n.tactic_type,
+        n.dialogue_prompt,
+        n.red_flags_json,
+        n.expected_action,
+        n.breach_debrief,
+        n.xp_reward,
+        ${resolvedSelect}
+      FROM npc_scenarios n
+      ${whereClause}
+      ORDER BY n.lesson_id ASC, n.scenario_id ASC
+    `, params);
+
+    const scenarios = rows.map(r => {
+      const flags = parseRedFlags(r.red_flags_json);
+      const resolved = Number(r.is_resolved) === 1;
+      return {
+        id: r.scenario_id,
+        scenario_id: r.scenario_id,
+        sector: r.lesson_id,
+        lesson_id: r.lesson_id,
+        npc_name: r.npc_name,
+        is_impostor: Boolean(r.is_impostor),
+        tactic_type: r.tactic_type,
+        dialogue_prompt: r.dialogue_prompt,
+        red_flags: flags,
+        red_flags_text: flags.join(' | '),
+        expected_action: r.expected_action,
+        xp_reward: Number(r.xp_reward || 50),
+        breach_debrief: r.breach_debrief || '',
+        is_resolved: resolved,
+        completed: resolved
+      };
+    });
+
+    res.json({ success: true, scenarios });
+  } catch (err) {
+    console.error('GET /api/social-eng/scenarios error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/social-eng/decision', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const userId = Number(req.body.user_id || 0);
+    const scenarioId = Number(req.body.scenario_id || 0);
+    const usedScanner = req.body.used_cyber_scanner ? 1 : 0;
+    const chosenAction = String(req.body.chosen_action || '').trim().toLowerCase();
+
+    if (!scenarioId || !chosenAction) {
+      return res.status(400).json({ success: false, message: 'scenario_id and chosen_action are required.' });
+    }
+
+    const [[scenario]] = await conn.query(
+      `SELECT scenario_id, lesson_id, expected_action, breach_debrief, xp_reward, tactic_type
+       FROM npc_scenarios
+       WHERE scenario_id = ?
+       LIMIT 1`,
+      [scenarioId]
     );
-    if (!scenario) return res.status(404).json({ success: false, message: 'Scenario not found.' });
+    if (!scenario) {
+      return res.status(404).json({ success: false, message: 'Scenario not found.' });
+    }
 
-    const isCorrect = chosen_action === scenario.expected_action ? 1 : 0;
-    const xpAwarded = isCorrect ? Number(scenario.xp_reward) + (used_cyber_scanner ? 15 : 0) : 0;
+    const expected = String(scenario.expected_action || '').trim().toLowerCase();
+    const isCorrect = chosenAction === expected ? 1 : 0;
 
-    await pool.query(
+    if (userId <= 0) {
+      const previewXp = isCorrect ? Number(scenario.xp_reward) + (usedScanner ? 15 : 0) : 0;
+      return res.json({
+        success: true,
+        guest_mode: true,
+        is_correct: Boolean(isCorrect),
+        xp_awarded: previewXp,
+        tactic_type: scenario.tactic_type,
+        feedback: isCorrect ? 'Threat neutralized! (Sign in to save XP.)' : scenario.breach_debrief
+      });
+    }
+
+    const [[existingWin]] = await conn.query(
+      `SELECT log_id FROM social_eng_logs
+       WHERE user_id = ? AND scenario_id = ? AND is_correct = 1
+       LIMIT 1`,
+      [userId, scenarioId]
+    );
+    const alreadyResolved = Boolean(existingWin);
+    const xpAwarded = isCorrect && !alreadyResolved
+      ? Number(scenario.xp_reward) + (usedScanner ? 15 : 0)
+      : 0;
+
+    await conn.beginTransaction();
+
+    await conn.query(
       `INSERT INTO social_eng_logs (user_id, scenario_id, used_cyber_scanner, chosen_action, is_correct)
        VALUES (?, ?, ?, ?, ?)`,
-      [user_id, scenario_id, used_cyber_scanner ? 1 : 0, chosen_action, isCorrect]
+      [userId, scenarioId, usedScanner, chosenAction, isCorrect]
     );
 
-    await pool.query(
+    await conn.query(
       `UPDATE learner_profiles
        SET current_level = FLOOR((total_xp + ?) / 500) + 1,
            total_xp = total_xp + ?,
            social_eng_correct = social_eng_correct + ?,
            social_eng_total = social_eng_total + 1
        WHERE user_id = ?`,
-      [xpAwarded, xpAwarded, isCorrect, user_id]
+      [xpAwarded, xpAwarded, isCorrect && !alreadyResolved ? 1 : 0, userId]
     );
+
+    if (xpAwarded > 0) {
+      await conn.query(
+        `INSERT INTO xp_transactions (user_id, xp_amount, source_type, source_id)
+         VALUES (?, ?, 'social_eng', ?)`,
+        [userId, xpAwarded, scenarioId]
+      );
+    }
+
+    await conn.commit();
 
     res.json({
       success: true,
+      already_resolved: alreadyResolved,
       is_correct: Boolean(isCorrect),
       xp_awarded: xpAwarded,
       tactic_type: scenario.tactic_type,
-      feedback: isCorrect ? 'Threat neutralized! Bonus XP awarded.' : scenario.breach_debrief
+      feedback: isCorrect
+        ? (alreadyResolved ? 'Already neutralized! Practice decision logged.' : 'Threat neutralized! Bonus XP awarded.')
+        : scenario.breach_debrief
     });
   } catch (err) {
+    await conn.rollback();
+    console.error('POST /api/social-eng/decision error:', err);
     res.status(500).json({ success: false, message: err.message });
+  } finally {
+    conn.release();
   }
 });
 
